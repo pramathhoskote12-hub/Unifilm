@@ -43,6 +43,14 @@ public class MovieList {
     // Comma-separated genre names, e.g. "Action, Science Fiction".
     private String genres;
 
+    // Which discussion section the user's review goes in.
+    @Enumerated(EnumType.STRING)
+    private Verdict verdict;
+
+    // Optional short review.
+    @Column(length = 1000)
+    private String review;
+
     // When the movie was added to the list.
     private LocalDateTime addedAt;
 
@@ -147,6 +155,22 @@ public class MovieList {
 
     public void setGenres(String genres) {
         this.genres = genres;
+    }
+
+    public Verdict getVerdict() {
+        return verdict;
+    }
+
+    public void setVerdict(Verdict verdict) {
+        this.verdict = verdict;
+    }
+
+    public String getReview() {
+        return review;
+    }
+
+    public void setReview(String review) {
+        this.review = review;
     }
 
     public LocalDateTime getAddedAt() {

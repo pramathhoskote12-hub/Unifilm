@@ -146,6 +146,22 @@ public class ProfileController {
         // ---- recent updates ----
         model.addAttribute("recent", views.stream().limit(8).toList());
 
+        // ---- written reviews, newest first ----
+        List<EntryView> reviews = views.stream()
+                .filter(v -> v.review() != null && !v.review().isBlank())
+                .toList();
+        model.addAttribute("reviews", reviews.stream().limit(6).toList());
+        model.addAttribute("reviewCount", reviews.size());
+
+        // ---- how their verdicts split across the three sections ----
+        Map<Verdict, Long> verdicts = new EnumMap<>(Verdict.class);
+        for (Verdict v : Verdict.values()) {
+            verdicts.put(v, 0L);
+        }
+        views.stream().filter(v -> v.verdict() != null)
+                .forEach(v -> verdicts.merge(v.verdict(), 1L, Long::sum));
+        model.addAttribute("verdicts", verdicts);
+
         // ---- activity heatmap (last 12 weeks, Monday-first columns) ----
         model.addAttribute("heatmap", buildHeatmap(views, ratings.values()));
 
@@ -242,12 +258,14 @@ public class ProfileController {
     public record EntryView(
             Long movieId, String title, String posterPath, WatchStatus status,
             boolean favorite, Integer runtime, String genres, Integer score,
+            Verdict verdict, String review,
             LocalDateTime addedAt, LocalDateTime updatedAt
     ) {
         EntryView(MovieList e, Rating r) {
             this(e.getMovieId(), e.getTitle(), e.getPosterPath(), e.getStatus(),
                     e.isFavorite(), e.getRuntimeMinutes(), e.getGenres(),
-                    r == null ? null : r.getScore(), e.getAddedAt(), e.getUpdatedAt());
+                    r == null ? null : r.getScore(), e.getVerdict(), e.getReview(),
+                    e.getAddedAt(), e.getUpdatedAt());
         }
 
         public String ago() {

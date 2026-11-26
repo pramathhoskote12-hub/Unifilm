@@ -92,44 +92,147 @@ public class HomeController {
             @RequestParam String title,
             @RequestParam(required = false) String posterPath,
             @RequestParam(required = false) Integer runtime,
-            @RequestParam(required = false) String genres
+            @RequestParam(required = false) String genres,
+            @RequestParam(required = false) WatchStatus status,
+            @RequestParam(required = false) Integer score,
+            @RequestParam(required = false) Verdict verdict,
+            @RequestParam(required = false) String review
     ) {
 
         User user =
                 getTemporaryUser();
 
 
-        if (
-                movieListRepository
-                        .findByUserIdAndMovieId(
-                                user.getId(),
-                                movieId
-                        )
-                        .isPresent()
-        ) {
+        MovieList existing = movieListRepository
+                .findByUserIdAndMovieId(user.getId(), movieId)
+                .orElse(null);
 
+        // Old-style call (no details from the dialog) on a movie already in the list.
+        if (existing != null && status == null && score == null && verdict == null && review == null) {
             return "already";
-
         }
 
 
-        MovieList movie =
-                new MovieList(
-                        user,
-                        movieId,
-                        title,
-                        posterPath
-                );
+        MovieList movie = existing != null
+                ? existing
+                : new MovieList(user, movieId, title, posterPath);
 
-        movie.setRuntimeMinutes(runtime);
-        movie.setGenres(genres == null || genres.isBlank() ? null : genres);
+        if (runtime != null) {
+            movie.setRuntimeMinutes(runtime);
+        }
+        if (genres != null && !genres.isBlank()) {
+            movie.setGenres(genres);
+        }
+        if (status != null) {
+            movie.setStatus(status);
+        }
 
+        // Only someone who has seen (some of) the movie can review it.
+        boolean canReview = movie.getStatus() != WatchStatus.PLAN_TO_WATCH;
+
+        if (canReview) {
+            if (score != null) {
+                saveScore(user, movieId, score);
+            }
+            Verdict effective = verdict != null ? verdict : Verdict.fromScore(score != null && score > 0 ? score : null);
+            movie.setVerdict(effective);
+            String text = review == null ? null : review.trim();
+            if (text != null && text.length() > 1000) {
+                text = text.substring(0, 1000);
+            }
+            movie.setReview(text == null || text.isEmpty() ? null : text);
+        } else {
+            movie.setVerdict(null);
+            movie.setReview(null);
+            ratingRepository.findByUserIdAndMovieId(user.getId(), movieId)
+                    .ifPresent(ratingRepository::delete);
+        }
+
+        movie.setUpdatedAt(java.time.LocalDateTime.now());
         movieListRepository.save(movie);
         touch(user);
 
 
-        return "added";
+        return existing != null ? "updated" : "added";
 
+    }
+
+
+    /* ---------- ONE ENTRY (to pre-fill the dialog) ---------- */
+
+    @GetMapping("/api/my-list/entry")
+    @ResponseBody
+    public java.util.Map<String, Object> myListEntry(
+            @RequestParam Long movieId
+    ) {
+
+        User user = getTemporaryUser();
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+
+        movieListRepository.findByUserIdAndMovieId(user.getId(), movieId).ifPresent(e -> {
+            out.put("status", e.getStatus().name());
+            out.put("verdict", e.getVerdict() == null ? null : e.getVerdict().name());
+            out.put("review", e.getReview());
+            out.put("score", ratingRepository.findByUserIdAndMovieId(user.getId(), movieId)
+                    .map(Rating::getScore).orElse(null));
+        });
+
+        out.put("inList", !out.isEmpty());
+        return out;
+
+    }
+
+
+    /* ---------- REVIEWS FOR A MOVIE (the three sections) ---------- */
+
+    @GetMapping("/api/movies/{movieId}/reviews")
+    @ResponseBody
+    public java.util.Map<String, Object> movieReviews(
+            @PathVariable Long movieId
+    ) {
+
+        java.util.Map<String, java.util.List<java.util.Map<String, Object>>> sections = new java.util.LinkedHashMap<>();
+        for (Verdict v : Verdict.values()) {
+            sections.put(v.name(), new java.util.ArrayList<>());
+        }
+
+        movieListRepository.findByMovieId(movieId).stream()
+                .filter(e -> e.getVerdict() != null && e.getUser().getPasswordHash() != null)
+                .sorted(java.util.Comparator.comparing(MovieList::getUpdatedAt).reversed())
+                .forEach(e -> {
+                    java.util.Map<String, Object> r = new java.util.LinkedHashMap<>();
+                    r.put("username", e.getUser().getUsername());
+                    r.put("initials", e.getUser().getInitials());
+                    r.put("hue", e.getUser().getAvatarHue());
+                    r.put("status", e.getStatus().getLabel());
+                    r.put("score", ratingRepository.findByUserIdAndMovieId(e.getUser().getId(), movieId)
+                            .map(Rating::getScore).orElse(null));
+                    r.put("review", e.getReview());
+                    r.put("ago", ProfileController.timeAgo(e.getUpdatedAt()));
+                    sections.get(e.getVerdict().name()).add(r);
+                });
+
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("sections", sections);
+        return out;
+
+    }
+
+
+    private void saveScore(User user, Long movieId, int score) {
+        // score 0 means "no score".
+        if (score == 0) {
+            ratingRepository
+                    .findByUserIdAndMovieId(user.getId(), movieId)
+                    .ifPresent(ratingRepository::delete);
+        } else if (score >= 1 && score <= 10) {
+            Rating rating = ratingRepository
+                    .findByUserIdAndMovieId(user.getId(), movieId)
+                    .orElseGet(() -> new Rating(user, movieId, score));
+            rating.setScore(score);
+            rating.setRatedAt(java.time.LocalDateTime.now());
+            ratingRepository.save(rating);
+        }
     }
 
 
@@ -167,20 +270,8 @@ public class HomeController {
             entry.setFavorite(favorite);
         }
 
-        // score 0 means "no score".
         if (score != null) {
-            if (score == 0) {
-                ratingRepository
-                        .findByUserIdAndMovieId(user.getId(), movieId)
-                        .ifPresent(ratingRepository::delete);
-            } else if (score >= 1 && score <= 10) {
-                Rating rating = ratingRepository
-                        .findByUserIdAndMovieId(user.getId(), movieId)
-                        .orElseGet(() -> new Rating(user, movieId, score));
-                rating.setScore(score);
-                rating.setRatedAt(java.time.LocalDateTime.now());
-                ratingRepository.save(rating);
-            }
+            saveScore(user, movieId, score);
         }
 
         entry.setUpdatedAt(java.time.LocalDateTime.now());
@@ -228,6 +319,10 @@ public class HomeController {
                 .ifPresent(
                         movieListRepository::delete
                 );
+
+        ratingRepository
+                .findByUserIdAndMovieId(user.getId(), movieId)
+                .ifPresent(ratingRepository::delete);
 
 
         return "removed";

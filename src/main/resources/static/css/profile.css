@@ -694,3 +694,88 @@ a.auth-greeting:hover {
     .hero-name { font-size: 26px; }
     .list-table th:nth-child(4), .list-table td:nth-child(4) { display: none; }
 }
+
+
+/* ---------- REVIEWS ---------- */
+
+.reviews-panel { margin-top: 18px; }
+
+.verdict-split {
+    display: flex;
+    gap: 8px;
+}
+
+.vs {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--v) 14%, transparent);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.vs b { color: var(--text); }
+
+.liked { --v: var(--completed); }
+.mixed { --v: var(--on-hold); }
+.disliked { --v: var(--dropped); }
+
+.upd-verdict { font-size: 13px; }
+
+.review-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+}
+
+.review-card {
+    display: flex;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--v, var(--line-2));
+    border-radius: 14px;
+    background: var(--panel-2);
+}
+
+.rc-poster {
+    flex: none;
+    width: 56px;
+    height: 84px;
+    border-radius: 8px;
+    background: var(--panel);
+    overflow: hidden;
+}
+
+.rc-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.rc-body { min-width: 0; }
+
+.rc-title {
+    color: var(--text);
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.rc-title:hover { color: var(--accent); }
+
+.rc-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 5px 0 6px;
+    font-size: 12px;
+}
+
+.rc-verdict { color: #c6d8cf; }
+
+.rc-text {
+    margin: 0;
+    color: #c6d8cf;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

@@ -171,6 +171,7 @@
                             <div class="upd-line">
                                 <span th:class="'pill ' + ${e.status.cssClass}" th:text="${e.status.label}">Status</span>
                                 <span class="upd-score" th:if="${e.score}">★ <span th:text="${e.score}">8</span></span>
+                                <span class="upd-verdict" th:if="${e.verdict}" th:text="${e.verdict.emoji}" th:title="${e.verdict.label}">💚</span>
                                 <span class="upd-time" th:text="${e.ago()}">2 days ago</span>
                             </div>
                         </div>
@@ -180,6 +181,36 @@
 
         </div>
     </div>
+
+
+    <!-- ===== REVIEWS ===== -->
+    <section class="panel reviews-panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Reviews <span class="panel-hint" th:text="'· ' + ${reviewCount}">· 0</span></h2>
+            <div class="verdict-split">
+                <span th:each="v : ${verdicts}" th:class="'vs ' + ${v.key.cssClass}" th:title="${v.key.label}">
+                    <span th:text="${v.key.emoji}">💚</span> <b th:text="${v.value}">0</b>
+                </span>
+            </div>
+        </div>
+        <p class="panel-empty" th:if="${reviews.isEmpty()}">No written reviews yet.</p>
+        <div class="review-grid" th:if="${!reviews.isEmpty()}">
+            <article th:each="r : ${reviews}" th:class="'review-card ' + ${r.verdict != null ? r.verdict.cssClass : ''}">
+                <a class="rc-poster" th:href="@{/movie/{id}(id=${r.movieId})}">
+                    <img th:if="${r.posterUrl()}" th:src="${r.posterUrl()}" th:alt="${r.title}" loading="lazy">
+                </a>
+                <div class="rc-body">
+                    <a class="rc-title" th:href="@{/movie/{id}(id=${r.movieId})}" th:text="${r.title}">Title</a>
+                    <div class="rc-line">
+                        <span class="rc-verdict" th:if="${r.verdict}" th:text="${r.verdict.emoji} + ' ' + ${r.verdict.label}">💚 Liked it</span>
+                        <span class="upd-score" th:if="${r.score}">★ <span th:text="${r.score}">8</span></span>
+                        <span class="upd-time" th:text="${r.ago()}">2 days ago</span>
+                    </div>
+                    <p class="rc-text" th:text="${r.review}">Review</p>
+                </div>
+            </article>
+        </div>
+    </section>
 
 
     <!-- ===== THE LIST ===== -->
