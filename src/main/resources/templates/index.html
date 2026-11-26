@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
 
@@ -29,6 +29,20 @@
         UniFilm
 
     </a>
+
+    <nav class="auth-nav">
+        <a href="/members" class="auth-link">Members</a>
+        <th:block th:if="${currentUser != null}">
+            <a th:href="@{/u/{u}(u=${currentUser.username})}" class="auth-greeting">Hi, <span th:text="${currentUser.username}">user</span></a>
+            <form action="/logout" method="post" class="logout-form">
+                <button type="submit" class="auth-link">Log out</button>
+            </form>
+        </th:block>
+        <th:block th:if="${currentUser == null}">
+            <a href="/login" class="auth-link">Log in</a>
+            <a href="/signup" class="auth-link auth-link-primary">Sign up</a>
+        </th:block>
+    </nav>
 
 </header>
 

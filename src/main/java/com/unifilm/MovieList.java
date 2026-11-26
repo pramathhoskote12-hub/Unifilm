@@ -2,6 +2,8 @@ package com.unifilm;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(
         name = "movie_list",
@@ -27,6 +29,42 @@ public class MovieList {
     private String title;
 
     private String posterPath;
+
+    // Watching, Completed, On Hold, Dropped or Plan to Watch.
+    @Enumerated(EnumType.STRING)
+    private WatchStatus status;
+
+    // Shown in the "Favorites" section of the profile.
+    private Boolean favorite;
+
+    // Taken from TMDB when the movie is added; used for "days watched" and top genres.
+    private Integer runtimeMinutes;
+
+    // Comma-separated genre names, e.g. "Action, Science Fiction".
+    private String genres;
+
+    // When the movie was added to the list.
+    private LocalDateTime addedAt;
+
+    // When the status, score or favorite last changed.
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        if (addedAt == null) {
+            addedAt = now;
+        }
+        if (updatedAt == null) {
+            updatedAt = addedAt;
+        }
+        if (status == null) {
+            status = WatchStatus.PLAN_TO_WATCH;
+        }
+        if (favorite == null) {
+            favorite = false;
+        }
+    }
 
     public MovieList() {
     }
@@ -77,5 +115,49 @@ public class MovieList {
 
     public void setPosterPath(String posterPath) {
         this.posterPath = posterPath;
+    }
+
+    public WatchStatus getStatus() {
+        return status == null ? WatchStatus.PLAN_TO_WATCH : status;
+    }
+
+    public void setStatus(WatchStatus status) {
+        this.status = status;
+    }
+
+    public boolean isFavorite() {
+        return Boolean.TRUE.equals(favorite);
+    }
+
+    public void setFavorite(boolean favorite) {
+        this.favorite = favorite;
+    }
+
+    public Integer getRuntimeMinutes() {
+        return runtimeMinutes;
+    }
+
+    public void setRuntimeMinutes(Integer runtimeMinutes) {
+        this.runtimeMinutes = runtimeMinutes;
+    }
+
+    public String getGenres() {
+        return genres;
+    }
+
+    public void setGenres(String genres) {
+        this.genres = genres;
+    }
+
+    public LocalDateTime getAddedAt() {
+        return addedAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt != null ? updatedAt : addedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

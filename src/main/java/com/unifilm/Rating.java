@@ -27,6 +27,24 @@ public class Rating {
     @Column(nullable = false)
     private Integer score;
 
+    // When the rating was given.
+    private java.time.LocalDateTime ratedAt;
+
+    @PrePersist
+    void onCreate() {
+        if (ratedAt == null) {
+            ratedAt = java.time.LocalDateTime.now();
+        }
+    }
+
+    public java.time.LocalDateTime getRatedAt() {
+        return ratedAt;
+    }
+
+    public void setRatedAt(java.time.LocalDateTime ratedAt) {
+        this.ratedAt = ratedAt;
+    }
+
     public Rating() {
     }
 

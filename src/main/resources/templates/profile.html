@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${profileUser.username} + ' · UniFilm'">Profile · UniFilm</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+<body>
+
+<header class="top-bar">
+    <a href="/" class="logo">UniFilm</a>
+    <nav class="auth-nav">
+        <a href="/members" class="auth-link">Members</a>
+        <th:block th:if="${currentUser != null}">
+            <a th:href="@{/u/{u}(u=${currentUser.username})}" class="auth-greeting">Hi, <span th:text="${currentUser.username}">user</span></a>
+            <form action="/logout" method="post" class="logout-form">
+                <button type="submit" class="auth-link">Log out</button>
+            </form>
+        </th:block>
+        <th:block th:if="${currentUser == null}">
+            <a href="/login" class="auth-link">Log in</a>
+            <a href="/signup" class="auth-link auth-link-primary">Sign up</a>
+        </th:block>
+    </nav>
+</header>
+
+<main class="profile" th:style="'--hue:' + ${profileUser.avatarHue}">
+
+    <!-- ===== HERO ===== -->
+    <section class="profile-hero">
+        <div class="hero-glow"></div>
+
+        <div class="hero-avatar" th:text="${profileUser.initials}">AB</div>
+
+        <div class="hero-info">
+            <h1 class="hero-name" th:text="${profileUser.username}">username</h1>
+            <p class="hero-bio" th:if="${profileUser.bio}" th:text="${profileUser.bio}">Bio</p>
+            <p class="hero-bio muted" th:if="${profileUser.bio == null and isOwner}">You haven't written a bio yet.</p>
+
+            <ul class="hero-meta">
+                <li th:if="${profileUser.location}"><span class="meta-icon">📍</span><span th:text="${profileUser.location}">City</span></li>
+                <li><span class="meta-icon">🗓</span>Joined <span th:text="${joined}">date</span></li>
+                <li><span class="online-dot"></span>Last online <span th:text="${lastOnline}">today</span></li>
+            </ul>
+        </div>
+
+        <span class="owner-badge" th:if="${isOwner}">This is you</span>
+    </section>
+
+
+    <!-- ===== HEADLINE STATS ===== -->
+    <section class="stat-cards">
+        <div class="stat-card">
+            <span class="stat-value" th:text="${daysWatched}">0</span>
+            <span class="stat-label">Days watched</span>
+            <span class="stat-sub" th:text="${hoursWatched} + ' hours of film'">0 hours</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value accent" th:text="${meanScore}">—</span>
+            <span class="stat-label">Mean score</span>
+            <span class="stat-sub" th:text="${scoredCount} + ' movies scored'">0 scored</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value" th:text="${totalEntries}">0</span>
+            <span class="stat-label">Total entries</span>
+            <span class="stat-sub" th:text="${statusSlices[1].count} + ' completed'">0 completed</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value" th:text="${favorites.size()}">0</span>
+            <span class="stat-label">Favorites</span>
+            <span class="stat-sub">pinned to profile</span>
+        </div>
+    </section>
+
+
+    <div class="profile-grid">
+
+        <!-- ===== LEFT COLUMN ===== -->
+        <div class="col">
+
+            <section class="panel">
+                <h2 class="panel-title">Movie stats</h2>
+
+                <div class="status-bar">
+                    <span th:each="s : ${statusSlices}" th:if="${s.count > 0}"
+                          th:class="'status-seg ' + ${s.status.cssClass}"
+                          th:style="'width:' + ${s.percent} + '%'"
+                          th:title="${s.status.label} + ': ' + ${s.count}"></span>
+                </div>
+
+                <ul class="status-legend">
+                    <li th:each="s : ${statusSlices}">
+                        <span th:class="'dot ' + ${s.status.cssClass}"></span>
+                        <span class="legend-label" th:text="${s.status.label}">Status</span>
+                        <span class="legend-count" th:text="${s.count}">0</span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel">
+                <h2 class="panel-title">Score distribution</h2>
+                <p class="panel-empty" th:if="${scoredCount == 0}">No scores yet.</p>
+                <ul class="score-bars" th:if="${scoredCount > 0}">
+                    <li th:each="b : ${scoreBars}">
+                        <span class="score-num" th:text="${b.score}">10</span>
+                        <span class="score-track"><span class="score-fill" th:style="'width:' + ${b.percent} + '%'"></span></span>
+                        <span class="score-count" th:text="${b.count}">0</span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel" th:if="${!topGenreNames.isEmpty()}">
+                <h2 class="panel-title">Top genres</h2>
+                <ul class="genre-bars">
+                    <li th:each="g, i : ${topGenres}">
+                        <span class="genre-name" th:text="${topGenreNames[i.index]}">Action</span>
+                        <span class="genre-track"><span class="genre-fill" th:style="'width:' + ${g.percent} + '%'"></span></span>
+                        <span class="genre-count" th:text="${g.count}">0</span>
+                    </li>
+                </ul>
+            </section>
+
+        </div>
+
+
+        <!-- ===== RIGHT COLUMN ===== -->
+        <div class="col col-wide">
+
+            <section class="panel">
+                <h2 class="panel-title">Favorites</h2>
+                <p class="panel-empty" th:if="${favorites.isEmpty()}">No favorites pinned yet.</p>
+                <div class="fav-row" th:if="${!favorites.isEmpty()}">
+                    <a class="fav" th:each="f : ${favorites}" th:href="@{/movie/{id}(id=${f.movieId})}" th:title="${f.title}">
+                        <img th:if="${f.posterUrl()}" th:src="${f.posterUrl()}" th:alt="${f.title}" loading="lazy">
+                        <span class="fav-fallback" th:unless="${f.posterUrl()}" th:text="${f.title}">Title</span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2 class="panel-title">Activity</h2>
+                    <span class="panel-hint">last 12 weeks</span>
+                </div>
+                <div class="heatmap">
+                    <div class="heat-week" th:each="week : ${heatmap}">
+                        <span th:each="c : ${week}"
+                              th:class="'heat-cell l' + ${c.level}"
+                              th:title="${c.level >= 0} ? ${c.label} + ': ' + ${c.count} + ' updates' : ''"></span>
+                    </div>
+                </div>
+                <div class="heat-legend">
+                    Less <span class="heat-cell l0"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span> More
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2 class="panel-title">Last updates</h2>
+                <p class="panel-empty" th:if="${recent.isEmpty()}">Nothing here yet.</p>
+                <ul class="updates">
+                    <li th:each="e : ${recent}">
+                        <a class="upd-thumb" th:href="@{/movie/{id}(id=${e.movieId})}">
+                            <img th:if="${e.posterUrl()}" th:src="${e.posterUrl()}" th:alt="${e.title}" loading="lazy">
+                        </a>
+                        <div class="upd-body">
+                            <a class="upd-title" th:href="@{/movie/{id}(id=${e.movieId})}" th:text="${e.title}">Title</a>
+                            <div class="upd-line">
+                                <span th:class="'pill ' + ${e.status.cssClass}" th:text="${e.status.label}">Status</span>
+                                <span class="upd-score" th:if="${e.score}">★ <span th:text="${e.score}">8</span></span>
+                                <span class="upd-time" th:text="${e.ago()}">2 days ago</span>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+        </div>
+    </div>
+
+
+    <!-- ===== THE LIST ===== -->
+    <section class="panel list-panel">
+        <div class="list-tabs" role="tablist">
+            <button class="tab active" data-tab="all" type="button">All <span th:text="${totalEntries}">0</span></button>
+            <button th:each="s : ${statuses}" class="tab" type="button"
+                    th:attr="data-tab=${s.cssClass}">
+                <span th:text="${s.label}">Status</span>
+                <span th:text="${grouped.get(s).size()}">0</span>
+            </button>
+        </div>
+
+        <p class="panel-empty" th:if="${totalEntries == 0}">
+            <span th:if="${isOwner}">Your list is empty. Search for a movie and press "Add to My List".</span>
+            <span th:unless="${isOwner}">This list is empty.</span>
+        </p>
+
+        <table class="list-table" th:if="${totalEntries > 0}">
+            <thead>
+            <tr>
+                <th class="c-title">Title</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Runtime</th>
+                <th th:if="${isOwner}">Fav</th>
+            </tr>
+            </thead>
+            <th:block th:each="s : ${statuses}">
+                <tbody th:attr="data-group=${s.cssClass}">
+                <tr th:each="e : ${grouped.get(s)}" th:attr="data-movie=${e.movieId}">
+                    <td class="c-title">
+                        <a class="row-movie" th:href="@{/movie/{id}(id=${e.movieId})}">
+                            <span class="row-thumb">
+                                <img th:if="${e.posterUrl()}" th:src="${e.posterUrl()}" th:alt="${e.title}" loading="lazy">
+                            </span>
+                            <span>
+                                <span class="row-title" th:text="${e.title}">Title</span>
+                                <span class="row-genres" th:if="${e.genres}" th:text="${e.genres}">Genres</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td>
+                        <select th:if="${isOwner}" class="row-select js-status">
+                            <option th:each="opt : ${statuses}" th:value="${opt.name()}"
+                                    th:text="${opt.label}" th:selected="${opt == e.status}">Status</option>
+                        </select>
+                        <span th:unless="${isOwner}" th:class="'pill ' + ${e.status.cssClass}" th:text="${e.status.label}">Status</span>
+                    </td>
+                    <td>
+                        <select th:if="${isOwner}" class="row-select js-score">
+                            <option value="0" th:selected="${e.score == null}">–</option>
+                            <option th:each="n : ${#numbers.sequence(10, 1)}" th:value="${n}"
+                                    th:text="${n}" th:selected="${e.score == n}">10</option>
+                        </select>
+                        <span th:unless="${isOwner}" class="row-score" th:text="${e.score != null} ? ${e.score} : '–'">8</span>
+                    </td>
+                    <td class="row-runtime" th:text="${e.runtimeLabel()}">2h 10m</td>
+                    <td th:if="${isOwner}">
+                        <button type="button" class="fav-toggle js-fav" th:classappend="${e.favorite} ? 'on'"
+                                th:attr="aria-pressed=${e.favorite}" title="Pin to favorites">♥</button>
+                    </td>
+                </tr>
+                </tbody>
+            </th:block>
+        </table>
+    </section>
+
+</main>
+
+<script>
+    // Tabs: show one status group, or all of them.
+    document.querySelectorAll(".list-tabs .tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            document.querySelectorAll(".list-tabs .tab").forEach(t => t.classList.remove("active"));
+            tab.classList.add("active");
+            const wanted = tab.dataset.tab;
+            document.querySelectorAll(".list-table tbody").forEach(group => {
+                group.hidden = wanted !== "all" && group.dataset.group !== wanted;
+            });
+        });
+    });
+
+    // Owner edits: status, score and favorite save immediately.
+    async function saveEntry(row, field, value) {
+        const body = new URLSearchParams({ movieId: row.dataset.movie, [field]: value });
+        const res = await fetch("/api/my-list/update", { method: "POST", body });
+        const text = await res.text();
+        row.classList.toggle("save-failed", text !== "updated");
+        if (text === "updated") {
+            row.classList.add("saved");
+            setTimeout(() => row.classList.remove("saved"), 900);
+        }
+        return text === "updated";
+    }
+
+    document.querySelectorAll(".js-status").forEach(sel =>
+        sel.addEventListener("change", () => saveEntry(sel.closest("tr"), "status", sel.value)));
+
+    document.querySelectorAll(".js-score").forEach(sel =>
+        sel.addEventListener("change", () => saveEntry(sel.closest("tr"), "score", sel.value)));
+
+    document.querySelectorAll(".js-fav").forEach(btn =>
+        btn.addEventListener("click", async () => {
+            const next = !btn.classList.contains("on");
+            if (await saveEntry(btn.closest("tr"), "favorite", next)) {
+                btn.classList.toggle("on", next);
+                btn.setAttribute("aria-pressed", next);
+            }
+        }));
+</script>
+
+</body>
+</html>

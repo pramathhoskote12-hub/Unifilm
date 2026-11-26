@@ -1,5 +1,6 @@
 package com.unifilm;
 
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,17 +11,21 @@ public class HomeController {
     private final UserRepository userRepository;
     private final MovieListRepository movieListRepository;
     private final RatingRepository ratingRepository;
+    // Spring injects a request-scoped proxy for the current session.
+    private final HttpSession session;
 
     public HomeController(
             TmdbService tmdbService,
             UserRepository userRepository,
             MovieListRepository movieListRepository,
-            RatingRepository ratingRepository
+            RatingRepository ratingRepository,
+            HttpSession session
     ) {
         this.tmdbService = tmdbService;
         this.userRepository = userRepository;
         this.movieListRepository = movieListRepository;
         this.ratingRepository = ratingRepository;
+        this.session = session;
     }
 
     @GetMapping("/")
@@ -55,9 +60,17 @@ public class HomeController {
     }
 
 
-    /* ---------- TEMPORARY USER ---------- */
+    /* ---------- CURRENT USER ---------- */
 
+    // The logged-in user if there is one, otherwise the shared demo user.
     private User getTemporaryUser() {
+
+        User loggedIn =
+                CurrentUserAdvice.findCurrentUser(session, userRepository);
+
+        if (loggedIn != null) {
+            return loggedIn;
+        }
 
         return userRepository
                 .findByUsername("demoUser")
@@ -77,7 +90,9 @@ public class HomeController {
     public String addToMyList(
             @RequestParam Long movieId,
             @RequestParam String title,
-            @RequestParam(required = false) String posterPath
+            @RequestParam(required = false) String posterPath,
+            @RequestParam(required = false) Integer runtime,
+            @RequestParam(required = false) String genres
     ) {
 
         User user =
@@ -106,12 +121,90 @@ public class HomeController {
                         posterPath
                 );
 
+        movie.setRuntimeMinutes(runtime);
+        movie.setGenres(genres == null || genres.isBlank() ? null : genres);
 
         movieListRepository.save(movie);
+        touch(user);
 
 
         return "added";
 
+    }
+
+
+    /* ---------- UPDATE STATUS / SCORE / FAVORITE ---------- */
+
+    @PostMapping("/api/my-list/update")
+    @ResponseBody
+    public String updateMyListEntry(
+            @RequestParam Long movieId,
+            @RequestParam(required = false) WatchStatus status,
+            @RequestParam(required = false) Integer score,
+            @RequestParam(required = false) Boolean favorite
+    ) {
+
+        User user =
+                CurrentUserAdvice.findCurrentUser(session, userRepository);
+
+        if (user == null) {
+            return "login";
+        }
+
+        MovieList entry = movieListRepository
+                .findByUserIdAndMovieId(user.getId(), movieId)
+                .orElse(null);
+
+        if (entry == null) {
+            return "missing";
+        }
+
+        if (status != null) {
+            entry.setStatus(status);
+        }
+
+        if (favorite != null) {
+            entry.setFavorite(favorite);
+        }
+
+        // score 0 means "no score".
+        if (score != null) {
+            if (score == 0) {
+                ratingRepository
+                        .findByUserIdAndMovieId(user.getId(), movieId)
+                        .ifPresent(ratingRepository::delete);
+            } else if (score >= 1 && score <= 10) {
+                Rating rating = ratingRepository
+                        .findByUserIdAndMovieId(user.getId(), movieId)
+                        .orElseGet(() -> new Rating(user, movieId, score));
+                rating.setScore(score);
+                rating.setRatedAt(java.time.LocalDateTime.now());
+                ratingRepository.save(rating);
+            }
+        }
+
+        entry.setUpdatedAt(java.time.LocalDateTime.now());
+        movieListRepository.save(entry);
+        touch(user);
+
+        return "updated";
+
+    }
+
+
+    private void touch(User user) {
+        if (user.getPasswordHash() != null) {
+            user.setLastActiveAt(java.time.LocalDateTime.now());
+            userRepository.save(user);
+        }
+    }
+
+
+    /* ---------- MY LIST PAGE ---------- */
+
+    @GetMapping("/my-list")
+    public String myListPage() {
+        return "redirect:/profile";
     }
 
 

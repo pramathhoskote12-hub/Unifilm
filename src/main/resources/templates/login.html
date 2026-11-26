@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in · UniFilm</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+<header class="top-bar">
+    <a href="/" class="logo">UniFilm</a>
+</header>
+
+<main class="auth-page">
+
+    <form class="auth-card" action="/login" method="post">
+
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Log in to see your list.</p>
+
+        <div class="auth-error" th:if="${error}" th:text="${error}">Error</div>
+
+        <label class="auth-label" for="login">Username or email</label>
+        <input class="auth-input" id="login" name="login" type="text"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               required th:value="${login}">
+
+        <label class="auth-label" for="password">Password</label>
+        <input class="auth-input" id="password" name="password" type="password"
+               autocomplete="current-password" required>
+
+        <button class="auth-submit" type="submit">Log in</button>
+
+        <p class="auth-switch">New to UniFilm? <a href="/signup">Create an account</a></p>
+
+    </form>
+
+</main>
+
+</body>
+</html>

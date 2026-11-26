@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Members · UniFilm</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+<body>
+
+<header class="top-bar">
+    <a href="/" class="logo">UniFilm</a>
+    <nav class="auth-nav">
+        <a href="/members" class="auth-link">Members</a>
+        <th:block th:if="${currentUser != null}">
+            <a th:href="@{/u/{u}(u=${currentUser.username})}" class="auth-greeting">Hi, <span th:text="${currentUser.username}">user</span></a>
+            <form action="/logout" method="post" class="logout-form">
+                <button type="submit" class="auth-link">Log out</button>
+            </form>
+        </th:block>
+        <th:block th:if="${currentUser == null}">
+            <a href="/login" class="auth-link">Log in</a>
+            <a href="/signup" class="auth-link auth-link-primary">Sign up</a>
+        </th:block>
+    </nav>
+</header>
+
+<main class="profile">
+
+    <div class="members-head">
+        <h1>Members</h1>
+        <p class="muted"><span th:text="${members.size()}">0</span> film fans, most recently active first.</p>
+    </div>
+
+    <div class="member-grid">
+        <a class="member-card" th:each="m : ${members}"
+           th:href="@{/u/{u}(u=${m.user.username})}"
+           th:style="'--hue:' + ${m.user.avatarHue}">
+            <span class="member-avatar" th:text="${m.user.initials}">AB</span>
+            <span class="member-name" th:text="${m.user.username}">name</span>
+            <span class="member-bio" th:text="${m.user.bio != null} ? ${m.user.bio} : ' '">bio</span>
+            <span class="member-stats">
+                <span><b th:text="${m.entries}">0</b> entries</span>
+                <span><b th:text="${m.completed}">0</b> completed</span>
+                <span>★ <b th:text="${m.meanScore}">0</b></span>
+            </span>
+            <span class="member-online" th:text="'Active ' + ${m.lastOnline}">Active today</span>
+        </a>
+    </div>
+
+</main>
+
+</body>
+</html>
