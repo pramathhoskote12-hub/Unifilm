@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Shared top bar + profile sidebar. Used with:
+     <header th:replace="~{fragments/topbar :: topbar}"></header> -->
+
+<th:block th:fragment="topbar">
+
+<link rel="stylesheet" href="/css/nav.css">
+
+<header class="top-bar">
+
+    <a href="/" class="logo">UniFilm</a>
+
+    <nav class="auth-nav">
+
+        <th:block th:if="${currentUser == null}">
+            <a href="/login" class="auth-link">Log in</a>
+            <a href="/signup" class="auth-link auth-link-primary">Sign up</a>
+        </th:block>
+
+        <button th:if="${currentUser != null}" type="button" class="nav-avatar" id="navAvatar"
+                th:style="'--hue:' + ${currentUser.avatarHue}"
+                th:title="${currentUser.username}"
+                aria-controls="sideDrawer" aria-expanded="false" aria-label="Open your menu"
+                th:text="${currentUser.initials}">AB</button>
+
+    </nav>
+
+</header>
+
+
+<th:block th:if="${currentUser != null}">
+
+    <div class="drawer-scrim" id="drawerScrim" hidden></div>
+
+    <aside class="side-drawer" id="sideDrawer" aria-label="Your menu" aria-hidden="true">
+
+        <div class="drawer-head" th:style="'--hue:' + ${currentUser.avatarHue}">
+            <span class="drawer-avatar" th:text="${currentUser.initials}">AB</span>
+            <div class="drawer-who">
+                <span class="drawer-name" th:text="${currentUser.username}">username</span>
+                <a class="drawer-view" th:href="@{/u/{u}(u=${currentUser.username})}">View your profile</a>
+            </div>
+            <button type="button" class="drawer-close" id="drawerClose" aria-label="Close menu">×</button>
+        </div>
+
+        <nav class="drawer-nav">
+            <a href="/"><span class="dn-icon">🏠</span>Home</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})}"><span class="dn-icon">👤</span>Your profile</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#list'"><span class="dn-icon">🎬</span>My List</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#reviews'"><span class="dn-icon">✍️</span>Your reviews</a>
+
+            <hr>
+
+            <a href="/members"><span class="dn-icon">👥</span>Members</a>
+
+            <hr>
+
+            <form action="/logout" method="post" class="drawer-logout">
+                <button type="submit"><span class="dn-icon">↩</span>Log out</button>
+            </form>
+        </nav>
+
+    </aside>
+
+    <script src="/js/nav.js" defer></script>
+
+</th:block>
+
+</th:block>
+
+</body>
+</html>

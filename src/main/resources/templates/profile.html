@@ -11,22 +11,7 @@
 
 <body>
 
-<header class="top-bar">
-    <a href="/" class="logo">UniFilm</a>
-    <nav class="auth-nav">
-        <a href="/members" class="auth-link">Members</a>
-        <th:block th:if="${currentUser != null}">
-            <a th:href="@{/u/{u}(u=${currentUser.username})}" class="auth-greeting">Hi, <span th:text="${currentUser.username}">user</span></a>
-            <form action="/logout" method="post" class="logout-form">
-                <button type="submit" class="auth-link">Log out</button>
-            </form>
-        </th:block>
-        <th:block th:if="${currentUser == null}">
-            <a href="/login" class="auth-link">Log in</a>
-            <a href="/signup" class="auth-link auth-link-primary">Sign up</a>
-        </th:block>
-    </nav>
-</header>
+<header th:replace="~{fragments/topbar :: topbar}"></header>
 
 <main class="profile" th:style="'--hue:' + ${profileUser.avatarHue}">
 
@@ -184,7 +169,7 @@
 
 
     <!-- ===== REVIEWS ===== -->
-    <section class="panel reviews-panel">
+    <section class="panel reviews-panel" id="reviews">
         <div class="panel-head">
             <h2 class="panel-title">Reviews <span class="panel-hint" th:text="'· ' + ${reviewCount}">· 0</span></h2>
             <div class="verdict-split">
@@ -214,7 +199,7 @@
 
 
     <!-- ===== THE LIST ===== -->
-    <section class="panel list-panel">
+    <section class="panel list-panel" id="list">
         <div class="list-tabs" role="tablist">
             <button class="tab active" data-tab="all" type="button">All <span th:text="${totalEntries}">0</span></button>
             <button th:each="s : ${statuses}" class="tab" type="button"
