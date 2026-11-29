@@ -1,401 +1,96 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>UniFilm - Search Results</title>
-
-    <link rel="stylesheet"
-          href="/css/style.css">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
-
-
 <body>
-
-
-<!-- TOP BAR -->
 
 <header th:replace="~{fragments/topbar :: topbar}"></header>
 
-
-
-<main class="search-page">
-
-
-    <!-- SEARCH BAR -->
+<main class="page search-page" id="main">
 
     <div class="search-container">
-
         <div class="search-input-wrapper">
-
-            <input
-                    class="search-bar"
-                    id="searchBar"
-                    type="text"
-                    autocomplete="off"
-                    placeholder="Search for a movie or anime..."
-            >
-
-            <button
-                    class="clear-search"
-                    id="clearSearch"
-                    type="button">
-                ✕
-            </button>
-
+            <label class="sr-only" for="searchBar">Search movies</label>
+            <input class="search-bar" id="searchBar" type="search" autocomplete="off"
+                   enterkeyhint="search" placeholder="Search for another movie">
+            <button class="clear-search" id="clearSearch" type="button" aria-label="Clear search">×</button>
         </div>
-
-
-        <div
-                id="searchResults"
-                class="search-results">
-        </div>
-
+        <div id="searchResults" class="search-results" aria-live="polite"></div>
     </div>
 
-
-
-    <!-- SEARCH TITLE -->
-
-    <h1
-            class="search-page-title"
-            id="searchTitle">
-        RESULTS FOR:
+    <h1 class="search-page-title">
+        <span class="kicker">Results for</span>
+        <span id="searchTitle">…</span>
     </h1>
 
-
-
-    <!-- FULL RESULTS -->
-
-    <div
-            id="fullResults"
-            class="full-results">
-
-        <p class="search-message">
-            Loading results...
-        </p>
-
-    </div>
-
+    <ol id="fullResults" class="full-results">
+        <li class="search-message">Loading results…</li>
+    </ol>
 
 </main>
 
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 
-
+<script src="/js/common.js"></script>
 <script>
+    const query = (new URLSearchParams(window.location.search).get("query") || "").trim();
 
-    const searchBar =
-        document.getElementById("searchBar");
+    const input = document.getElementById("searchBar");
+    const list = document.getElementById("fullResults");
 
+    input.value = query;
+    document.getElementById("searchTitle").textContent = query ? `“${query}”` : "nothing yet";
+    if (query) document.title = `${query} · UniFilm search`;
 
-    const clearSearch =
-        document.getElementById("clearSearch");
-
-
-    const searchResults =
-        document.getElementById("searchResults");
-
-
-    const fullResults =
-        document.getElementById("fullResults");
-
-
-    const searchTitle =
-        document.getElementById("searchTitle");
-
-
-
-    const params =
-        new URLSearchParams(
-            window.location.search
-        );
-
-
-    const query =
-        params.get("query") || "";
-
-
-
-    searchBar.value =
-        query;
-
-
-    updateClearButton();
-
-
-
-    searchTitle.textContent =
-        `RESULTS FOR: "${query}"`;
-
-
-
-    /* ---------- CLEAR BUTTON ---------- */
-
-    function updateClearButton() {
-
-        if (
-            searchBar.value.trim() !== ""
-        ) {
-
-            clearSearch.style.display =
-                "block";
-
-        } else {
-
-            clearSearch.style.display =
-                "none";
-
-        }
-
-    }
-
-
-
-    searchBar.addEventListener(
-        "input",
-        updateClearButton
-    );
-
-
-
-    clearSearch.addEventListener(
-        "click",
-        function() {
-
-            searchBar.value = "";
-
-            searchResults.innerHTML = "";
-
-            searchResults.style.display =
-                "none";
-
-            clearSearch.style.display =
-                "none";
-
-            searchBar.focus();
-
-        }
-    );
-
-
-
-    /* ---------- ENTER NEW SEARCH ---------- */
-
-    searchBar.addEventListener(
-        "keydown",
-        function(event) {
-
-            if (
-                event.key !== "Enter"
-            ) {
-                return;
-            }
-
-
-            const newQuery =
-                searchBar.value.trim();
-
-
-            if (
-                newQuery === ""
-            ) {
-                return;
-            }
-
-
-            window.location.href =
-                `/search?query=${encodeURIComponent(newQuery)}`;
-
-        }
-    );
-
-
-
-    /* ---------- LOAD ALL RESULTS ---------- */
+    // On this page, typing doesn't open a dropdown: press Enter to search again.
+    setupSearchBox({ showSuggestions: false });
 
     async function loadResults() {
 
-        if (
-            query.trim() === ""
-        ) {
-
-            fullResults.innerHTML =
-                "<p class='search-message'>Enter a movie name to search.</p>";
-
+        if (!query) {
+            list.innerHTML = `<li class="search-message">Type a movie name above and press Enter.</li>`;
             return;
-
         }
 
-
+        let movies;
         try {
-
-            const response =
-                await fetch(
-                    `/api/movies/search?query=${encodeURIComponent(query)}`
-                );
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Search request failed"
-                );
-
-            }
-
-
-            const data =
-                await response.json();
-
-
-            displayResults(
-                data.results
-            );
-
-
+            const res = await fetch(`/api/movies/search?query=${encodeURIComponent(query)}`);
+            if (!res.ok) throw new Error(`status ${res.status}`);
+            movies = (await res.json()).results || [];
         } catch (error) {
-
             console.error(error);
-
-
-            fullResults.innerHTML =
-                "<p class='search-message'>Something went wrong while searching. Please try again.</p>";
-
-        }
-
-    }
-
-
-
-    /* ---------- DISPLAY RESULTS ---------- */
-
-    function displayResults(movies) {
-
-        fullResults.innerHTML = "";
-
-
-        if (
-            !movies ||
-            movies.length === 0
-        ) {
-
-            fullResults.innerHTML =
-                "<p class='search-message'>No movies found.</p>";
-
+            list.innerHTML = `<li class="search-message">Something went wrong while searching. Try again in a minute.</li>`;
             return;
-
         }
 
+        if (!movies.length) {
+            list.innerHTML = `<li class="search-message">No movies match that. Check the spelling, or try the original title.</li>`;
+            return;
+        }
 
-        movies.forEach(
-            function(movie) {
-
-                const movieCard =
-                    document.createElement("div");
-
-
-                movieCard.classList.add(
-                    "full-movie-card"
-                );
-
-
-                const poster =
-                    movie.poster_path
-                        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-                        : null;
-
-
-                const year =
-                    movie.release_date
-                        ? movie.release_date.substring(0, 4)
-                        : "Unknown year";
-
-
-                movieCard.innerHTML = `
-
-                    ${
-                        poster
-                            ? `
-                                <img
-                                    src="${poster}"
-                                    alt="${movie.title}">
-                              `
-                            : `
-                                <div class="full-no-poster">
-                                    No Poster
-                                </div>
-                              `
-                    }
-
-
-                    <div class="full-movie-info">
-
-                        <h2>
-                            ${movie.title}
-                        </h2>
-
-
-                        <p>
-                            ${year}
-                        </p>
-
-
-                        <p>
-                            ⭐ ${
-                                movie.vote_average
-                                    ? movie.vote_average.toFixed(1)
-                                    : "N/A"
-                            }
-                        </p>
-
-
-                        <p class="full-overview">
-
-                            ${
-                                movie.overview
-                                    || "No overview available."
-                            }
-
-                        </p>
-
-                    </div>
-
-                `;
-
-
-                movieCard.addEventListener(
-                    "click",
-                    function() {
-
-                        window.location.href =
-                            `/movie/${movie.id}`;
-
-                    }
-                );
-
-
-                fullResults.appendChild(
-                    movieCard
-                );
-
-            }
-        );
-
+        list.innerHTML = movies.map(m => {
+            const img = posterUrl(m.poster_path, "w185");
+            return `
+                <li>
+                    <a class="result" href="/movie/${Number(m.id)}">
+                        ${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="no-poster">no poster</span>`}
+                        <span class="result-info">
+                            <span class="result-title">${escapeHtml(m.title)}</span>
+                            <span class="mono result-meta">${yearOf(m)} · ★ ${ratingOf(m)}</span>
+                            <span class="result-overview">${escapeHtml(m.overview || "No summary on TMDB yet.")}</span>
+                        </span>
+                    </a>
+                </li>`;
+        }).join("");
     }
-
-
 
     loadResults();
-
 </script>
 
-
 </body>
-
 </html>

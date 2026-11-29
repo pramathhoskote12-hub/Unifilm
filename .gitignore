@@ -33,4 +33,7 @@ build/
 .vscode/
 
 # Local application configuration
-src/main/resources/application.properties
+# (application.properties is committed now: it reads secrets from env vars or secrets.properties)
+# Local secrets (see secrets.properties.example)
+secrets.properties
+.env

@@ -1,408 +1,130 @@
-/* ---------- SEARCH ---------- */
+// Home page: search, the trending film strip and the monthly pick vote.
 
-const searchBar =
-    document.getElementById("searchBar");
-
-const searchResults =
-    document.getElementById("searchResults");
-
-const clearSearch =
-    document.getElementById("clearSearch");
+setupSearchBox();
 
 
-let searchTimeout = null;
+/* ---------- TRENDING FILM STRIP ---------- */
 
-let currentSearchRequest = 0;
+let trending = [];
 
-
-/* ---------- CLEAR BUTTON ---------- */
-
-function updateClearButton() {
-
-    if (searchBar.value.trim() !== "") {
-
-        clearSearch.style.display = "block";
-
-    } else {
-
-        clearSearch.style.display = "none";
-
-    }
-
-}
-
-
-searchBar.addEventListener(
-    "input",
-    function() {
-
-        updateClearButton();
-
-        const searchTerm =
-            searchBar.value.trim();
-
-
-        clearTimeout(searchTimeout);
-
-
-        if (searchTerm === "") {
-
-            searchResults.innerHTML = "";
-
-            searchResults.style.display = "none";
-
-            return;
-
-        }
-
-
-        searchTimeout =
-            setTimeout(
-                function() {
-
-                    searchMovies(searchTerm);
-
-                },
-                350
-            );
-
-    }
-);
-
-
-/* ---------- CLEAR SEARCH ---------- */
-
-clearSearch.addEventListener(
-    "click",
-    function() {
-
-        searchBar.value = "";
-
-        searchResults.innerHTML = "";
-
-        searchResults.style.display = "none";
-
-        clearSearch.style.display = "none";
-
-        searchBar.focus();
-
-    }
-);
-
-
-/* ---------- ENTER = FULL SEARCH PAGE ---------- */
-
-searchBar.addEventListener(
-    "keydown",
-    function(event) {
-
-        if (event.key !== "Enter") {
-            return;
-        }
-
-
-        const searchTerm =
-            searchBar.value.trim();
-
-
-        if (searchTerm === "") {
-            return;
-        }
-
-
-        window.location.href =
-            `/search?query=${encodeURIComponent(searchTerm)}`;
-
-    }
-);
-
-
-/* ---------- LIVE SEARCH ---------- */
-
-async function searchMovies(searchTerm) {
-
-    const requestNumber =
-        ++currentSearchRequest;
-
-
-    searchResults.innerHTML =
-        "<p class='search-message'>Searching...</p>";
-
-    searchResults.style.display =
-        "block";
-
-
-    const url =
-        `/api/movies/search?query=${encodeURIComponent(searchTerm)}`;
-
+async function loadTrending() {
+    const list = document.getElementById("trendingList");
 
     try {
-
-        const response =
-            await fetch(url);
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                `Search failed with status ${response.status}`
-            );
-
-        }
-
-
-        const data =
-            await response.json();
-
-
-        if (
-            requestNumber !== currentSearchRequest
-        ) {
-
-            return;
-
-        }
-
-
-        displaySuggestions(
-            data.results
-        );
-
-
+        const res = await fetch("/api/movies/trending");
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        const data = await res.json();
+        trending = (data.results || []).slice(0, 10);
     } catch (error) {
-
-        console.error(
-            "Live search failed:",
-            error
-        );
-
-
-        if (
-            requestNumber === currentSearchRequest
-        ) {
-
-            searchResults.innerHTML =
-                "<p class='search-message'>Unable to search right now.</p>";
-
-        }
-
-    }
-
-}
-
-
-/* ---------- DISPLAY TOP 5 SUGGESTIONS ---------- */
-
-function displaySuggestions(movies) {
-
-    searchResults.innerHTML = "";
-
-
-    if (
-        !movies ||
-        movies.length === 0
-    ) {
-
-        searchResults.innerHTML =
-            "<p class='search-message'>No movies found.</p>";
-
-        return;
-
-    }
-
-
-    const topMovies =
-        movies
-            .sort(
-                function(a, b) {
-
-                    return (
-                        (b.popularity || 0)
-                        -
-                        (a.popularity || 0)
-                    );
-
-                }
-            )
-            .slice(0, 5);
-
-
-    topMovies.forEach(
-        function(movie) {
-
-            const movieCard =
-                document.createElement("div");
-
-
-            movieCard.classList.add(
-                "search-suggestion"
-            );
-
-
-            const poster =
-                movie.poster_path
-                    ? `https://image.tmdb.org/t/p/w185${movie.poster_path}`
-                    : null;
-
-
-            const year =
-                movie.release_date
-                    ? movie.release_date.substring(0, 4)
-                    : "Unknown";
-
-
-            movieCard.innerHTML = `
-
-                ${
-                    poster
-                        ? `
-                            <img
-                                src="${poster}"
-                                alt="${movie.title}">
-                          `
-                        : `
-                            <div class="suggestion-no-poster">
-                                No Poster
-                            </div>
-                          `
-                }
-
-
-                <div class="suggestion-info">
-
-                    <h3>
-                        ${movie.title}
-                    </h3>
-
-                    <p>
-                        ${year}
-                    </p>
-
-                    <p>
-                        ⭐ ${
-                            movie.vote_average
-                                ? movie.vote_average.toFixed(1)
-                                : "N/A"
-                        }
-                    </p>
-
-                </div>
-
-            `;
-
-
-            movieCard.addEventListener(
-                "click",
-                function() {
-
-                    window.location.href =
-                        `/movie/${movie.id}`;
-
-                }
-            );
-
-
-            searchResults.appendChild(
-                movieCard
-            );
-
-        }
-    );
-
-}
-
-
-/* ---------- TOP 10 MOVING POSTERS ---------- */
-
-const movies = [
-
-    "Movie 1",
-
-    "Movie 2",
-
-    "Movie 3",
-
-    "Movie 4",
-
-    "Movie 5",
-
-    "Movie 6",
-
-    "Movie 7",
-
-    "Movie 8",
-
-    "Movie 9",
-
-    "Movie 10"
-
-];
-
-
-let currentMovie = 0;
-
-let moving = true;
-
-
-const poster =
-    document.getElementById("top10Poster");
-
-const posterNumber =
-    document.getElementById("posterNumber");
-
-
-function showMovie() {
-
-    poster.textContent =
-        movies[currentMovie];
-
-
-    posterNumber.textContent =
-        (currentMovie + 1)
-        + " / "
-        + movies.length;
-
-}
-
-
-function nextMovie() {
-
-    if (!moving) {
+        console.error("Could not load trending movies:", error);
+        list.innerHTML = `<li class="strip-loading">Couldn't load this week's list. Refresh to try again.</li>`;
         return;
     }
 
+    list.innerHTML = trending.map((m, i) => {
+        const img = posterUrl(m.poster_path, "w342");
+        return `
+            <li class="frame">
+                <a class="frame-link" href="/movie/${Number(m.id)}">
+                    <span class="frame-rank">${i + 1}</span>
+                    ${img
+                        ? `<img src="${img}" alt="Poster for ${escapeHtml(m.title)}" loading="lazy">`
+                        : `<span class="no-poster">${escapeHtml(m.title)}</span>`}
+                    <span class="frame-title">${escapeHtml(m.title)}</span>
+                    <span class="frame-meta mono">${yearOf(m)} · ★ ${ratingOf(m)}</span>
+                </a>
+                <button type="button" class="frame-vote" data-index="${i}">Vote</button>
+            </li>`;
+    }).join("");
 
-    currentMovie++;
+    list.querySelectorAll(".frame-vote").forEach(btn =>
+        btn.addEventListener("click", async () => {
+            if (!LOGGED_IN) {
+                window.location.href = "/login";
+                return;
+            }
+            btn.disabled = true;
+            if (await voteForMonthlyPick(trending[Number(btn.dataset.index)])) {
+                await loadPick();
+            }
+            btn.disabled = false;
+        }));
 
-
-    if (
-        currentMovie >= movies.length
-    ) {
-
-        currentMovie = 0;
-
-    }
-
-
-    showMovie();
-
+    markMyVote();
 }
 
 
-poster.addEventListener(
-    "click",
-    function() {
+/* ---------- MONTHLY PICK ---------- */
 
-        moving = !moving;
+let myVoteId = null;
 
+async function loadPick() {
+    const podium = document.getElementById("podium");
+
+    let data;
+    try {
+        const res = await fetch("/api/monthly-pick");
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        data = await res.json();
+    } catch (error) {
+        console.error("Could not load the monthly pick:", error);
+        podium.innerHTML = `<li class="podium-empty">Couldn't load the votes right now.</li>`;
+        return;
     }
-);
+
+    document.getElementById("pickMonth").textContent = data.month;
+
+    const days = data.daysLeft === 0 ? "last day to vote"
+        : data.daysLeft === 1 ? "1 day left" : `${data.daysLeft} days left`;
+    const votes = data.totalVotes === 1 ? "1 vote" : `${data.totalVotes} votes`;
+    document.getElementById("pickFacts").textContent = `${votes} so far · ${days}`;
+
+    const mine = document.getElementById("pickMine");
+    myVoteId = data.myVote ? data.myVote.movieId : null;
+
+    if (!data.loggedIn) {
+        mine.innerHTML = `<a href="/login">Log in</a> to vote.`;
+    } else if (data.myVote) {
+        mine.innerHTML = `You voted for <b>${escapeHtml(data.myVote.title)}</b>.
+            <button type="button" class="link-button" id="unvote">Take it back</button>`;
+        document.getElementById("unvote").addEventListener("click", async () => {
+            await postForm("/api/monthly-pick/unvote", {});
+            loadPick();
+        });
+    } else {
+        mine.textContent = "You haven't voted yet this month.";
+    }
+
+    if (!data.top.length) {
+        podium.innerHTML = `<li class="podium-empty">No votes yet. Yours could be the first.</li>`;
+    } else {
+        podium.innerHTML = data.top.map((m, i) => {
+            const img = posterUrl(m.posterPath, "w185");
+            return `
+                <li class="podium-spot place-${i + 1}">
+                    <a href="/movie/${Number(m.movieId)}">
+                        ${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="no-poster">${escapeHtml(m.title)}</span>`}
+                    </a>
+                    <span class="podium-place">${["1st", "2nd", "3rd"][i]}</span>
+                    <a class="podium-title" href="/movie/${Number(m.movieId)}">${escapeHtml(m.title)}</a>
+                    <span class="podium-votes mono">${m.votes} ${m.votes === 1 ? "vote" : "votes"}</span>
+                </li>`;
+        }).join("");
+    }
+
+    markMyVote();
+}
+
+// Show which trending poster you voted for.
+function markMyVote() {
+    document.querySelectorAll(".frame-vote").forEach(btn => {
+        const movie = trending[Number(btn.dataset.index)];
+        const isMine = movie && movie.id === myVoteId;
+        btn.classList.toggle("voted", isMine);
+        btn.textContent = isMine ? "✓ Your vote" : "Vote";
+    });
+}
 
 
-showMovie();
-
-
-setInterval(
-    nextMovie,
-    7000
-);
+loadTrending();
+loadPick();

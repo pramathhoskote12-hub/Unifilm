@@ -1,159 +1,212 @@
 /* =========================================================
-   Top bar avatar + slide-out profile sidebar
+   Top bar + the slide-out menu that opens from your avatar
    ========================================================= */
 
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 100;
+    padding: 8px 14px;
+    background: var(--mustard);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: 12px;
+}
+
+.top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    padding: 0 max(20px, calc((100% - 1180px) / 2));
+    background: var(--paper);
+    border-bottom: var(--border);
+}
+
+/* The logo is set like a marquee sign: red block with cream letters. */
+.logo {
+    display: inline-flex;
+    align-items: baseline;
+    padding: 2px 10px 0;
+    background: var(--red);
+    color: var(--card);
+    font-family: var(--display);
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transform: rotate(-2deg);
+    box-shadow: 3px 3px 0 var(--ink);
+}
+
+.logo span {
+    color: var(--mustard);
+}
+
+.logo:hover {
+    color: var(--card);
+    transform: rotate(0deg);
+}
+
+.auth-nav {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.auth-link {
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    color: var(--red);
+    text-decoration: underline;
+}
+
+.auth-link-primary {
+    padding: 7px 14px;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.auth-link-primary:hover {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--card);
+    text-decoration: none;
+}
+
 .nav-avatar {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     padding: 0;
-    border: none;
+    border: var(--border);
     border-radius: 50%;
-    background: linear-gradient(135deg, hsl(var(--hue), 70%, 58%), hsl(calc(var(--hue) + 50), 70%, 42%));
-    box-shadow: 0 0 0 2px #061c14, 0 0 0 3px hsla(var(--hue), 70%, 60%, 0.6);
-    color: white;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: bold;
+    background: hsl(var(--hue), 45%, 72%);
+    color: var(--ink);
+    font: 700 14px var(--text);
     cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .nav-avatar:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 2px #061c14, 0 0 0 4px #43d17d;
-}
-
-.nav-avatar:focus-visible {
-    outline: 2px solid #43d17d;
-    outline-offset: 3px;
+    box-shadow: 2px 2px 0 var(--ink);
 }
 
 
-/* ---------- drawer ---------- */
+/* ---------- SIDE MENU ---------- */
 
 .drawer-scrim {
     position: fixed;
     inset: 0;
-    z-index: 900;
-    background: rgba(1, 8, 5, 0.6);
-    backdrop-filter: blur(2px);
-    animation: scrim-in 0.2s ease;
-}
-
-@keyframes scrim-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    z-index: 40;
+    background: rgba(27, 25, 21, 0.45);
 }
 
 .side-drawer {
     position: fixed;
     top: 0;
-    bottom: 0;
     left: 0;
-    z-index: 1000;
-    width: 300px;
-    max-width: 85vw;
+    bottom: 0;
+    z-index: 50;
+    width: min(300px, 85vw);
     display: flex;
     flex-direction: column;
-    background: #061c14;
-    border-right: 1px solid #123d2c;
-    box-shadow: 20px 0 60px rgba(0, 0, 0, 0.5);
+    background: var(--paper);
+    border-right: var(--border);
     transform: translateX(-105%);
-    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-    visibility: hidden;
+    transition: transform 0.2s ease-out;
+    overflow-y: auto;
 }
 
 .side-drawer.open {
     transform: none;
-    visibility: visible;
+    box-shadow: 6px 0 0 var(--ink);
 }
-
-body.drawer-locked { overflow: hidden; }
 
 .drawer-head {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 22px 18px;
-    border-bottom: 1px solid #123d2c;
-    background: radial-gradient(120% 140% at 0% 0%, hsla(var(--hue), 70%, 45%, 0.25), transparent 70%);
+    gap: 12px;
+    padding: 20px 18px;
+    border-bottom: var(--border);
+    background: var(--card);
 }
 
 .drawer-avatar {
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 48px;
     flex: none;
     display: grid;
     place-items: center;
+    border: var(--border);
     border-radius: 50%;
-    background: linear-gradient(135deg, hsl(var(--hue), 70%, 58%), hsl(calc(var(--hue) + 50), 70%, 42%));
-    color: white;
-    font-size: 19px;
-    font-weight: bold;
+    background: hsl(var(--hue), 45%, 72%);
+    font-weight: 700;
 }
 
 .drawer-who {
     display: flex;
     flex-direction: column;
-    gap: 3px;
     min-width: 0;
 }
 
 .drawer-name {
-    color: #e8f3ee;
-    font-size: 17px;
-    font-weight: bold;
-    white-space: nowrap;
+    font-weight: 700;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .drawer-view {
-    color: #43d17d;
-    font-size: 13px;
-    text-decoration: none;
+    font-size: 14px;
 }
-
-.drawer-view:hover { text-decoration: underline; }
 
 .drawer-close {
     margin-left: auto;
     align-self: flex-start;
-    width: 34px;
-    height: 34px;
-    flex: none;
+    width: 32px;
+    height: 32px;
     border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: #8aa298;
-    font-size: 22px;
+    background: none;
+    color: var(--ink-faint);
+    font-size: 26px;
+    line-height: 1;
     cursor: pointer;
 }
 
-.drawer-close:hover { background: #082117; color: white; }
+.drawer-close:hover {
+    color: var(--red);
+}
 
 .drawer-nav {
     display: flex;
     flex-direction: column;
-    padding: 12px;
-    overflow-y: auto;
+    padding: 10px 0;
 }
 
 .drawer-nav a,
 .drawer-logout button {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    display: block;
     width: 100%;
-    padding: 12px 14px;
+    padding: 12px 22px;
     border: none;
-    border-radius: 12px;
-    background: transparent;
-    color: #e8f3ee;
-    font-family: inherit;
-    font-size: 15px;
+    background: none;
+    color: var(--ink);
+    font: 500 16px var(--text);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
@@ -161,31 +214,26 @@ body.drawer-locked { overflow: hidden; }
 
 .drawer-nav a:hover,
 .drawer-logout button:hover {
-    background: #0b2a1e;
+    background: var(--mustard-soft);
+    color: var(--ink);
 }
 
-.drawer-nav a:focus-visible,
-.drawer-logout button:focus-visible {
-    outline: 2px solid #43d17d;
-    outline-offset: -2px;
+.drawer-logout {
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px dashed var(--ink-faint);
 }
 
-.dn-icon {
-    width: 22px;
-    text-align: center;
-    font-size: 17px;
+.drawer-logout button {
+    color: var(--red);
 }
 
-.drawer-nav hr {
-    width: 100%;
-    margin: 8px 0;
-    border: none;
-    border-top: 1px solid #123d2c;
-}
+@media (max-width: 480px) {
+    .auth-nav {
+        gap: 12px;
+    }
 
-.drawer-logout { margin: 0; }
-.drawer-logout button { color: #f0a3aa; }
-
-@media (prefers-reduced-motion: reduce) {
-    .side-drawer, .drawer-scrim { transition: none; animation: none; }
+    .logo {
+        font-size: 24px;
+    }
 }

@@ -8,7 +8,9 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>UniFilm - Movie</title>
+    <title>Movie · UniFilm</title>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
     <link rel="stylesheet"
           href="/css/style.css">
@@ -29,12 +31,12 @@
 
 <!-- MOVIE DETAILS -->
 
-<main class="movie-page">
+<main class="page movie-page" id="main">
 
     <div id="movieDetails">
 
         <p class="loading">
-            Loading movie...
+            Loading…
         </p>
 
     </div>
@@ -52,7 +54,7 @@
         <header class="ld-head">
             <img class="ld-poster" id="dialogPoster" alt="">
             <div>
-                <p class="ld-kicker" id="dialogKicker">Add to My List</p>
+                <p class="ld-kicker" id="dialogKicker">Add to my list</p>
                 <h2 class="ld-title" id="dialogTitle">Movie</h2>
             </div>
             <button type="button" class="ld-close" id="dialogClose" aria-label="Close">×</button>
@@ -90,9 +92,9 @@
             <fieldset class="ld-group">
                 <legend>How was the movie?</legend>
                 <div class="ld-verdicts" id="verdictChips">
-                    <label class="verdict disliked"><input type="radio" name="verdict" value="DISLIKED"><span>👎 Didn't like it</span></label>
-                    <label class="verdict mixed"><input type="radio" name="verdict" value="MIXED"><span>🤷 Mixed</span></label>
-                    <label class="verdict liked"><input type="radio" name="verdict" value="LIKED"><span>💚 Liked it</span></label>
+                    <label class="verdict disliked"><input type="radio" name="verdict" value="DISLIKED"><span>Didn't like it</span></label>
+                    <label class="verdict mixed"><input type="radio" name="verdict" value="MIXED"><span>Mixed</span></label>
+                    <label class="verdict liked"><input type="radio" name="verdict" value="LIKED"><span>Liked it</span></label>
                 </div>
                 <p class="ld-hint">Your review shows up in this section on the movie page.</p>
             </fieldset>
@@ -114,13 +116,17 @@
             <button type="button" class="ld-remove" id="dialogRemove" hidden>Remove from list</button>
             <span class="ld-spacer"></span>
             <button type="button" class="ld-cancel" id="dialogCancel">Cancel</button>
-            <button type="submit" class="ld-save" id="dialogSave">Add to My List</button>
+            <button type="submit" class="ld-save" id="dialogSave">Add to my list</button>
         </footer>
 
     </form>
 
 </dialog>
 
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script src="/js/common.js"></script>
 
 <script th:inline="javascript">
     const LOGGED_IN = /*[[${currentUser != null}]]*/ false;
@@ -134,215 +140,144 @@
 
     async function loadMovie() {
 
-        const movieDetails =
-            document.getElementById("movieDetails");
-
+        const box = document.getElementById("movieDetails");
 
         try {
-
-            const response =
-                await fetch(
-                    `/api/movies/${movieId}`
-                );
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Could not load movie"
-                );
-
-            }
-
-
-            const movie =
-                await response.json();
-
-
-            displayMovie(movie);
-
-
+            const res = await fetch(`/api/movies/${encodeURIComponent(movieId)}`);
+            if (!res.ok) throw new Error(`status ${res.status}`);
+            displayMovie(await res.json());
         } catch (error) {
-
             console.error(error);
-
-
-            movieDetails.innerHTML = `
-
+            box.innerHTML = `
                 <div class="movie-error">
-
-                    <h2>
-                        Something went wrong
-                    </h2>
-
-                    <p>
-                        We couldn't load this movie.
-                    </p>
-
-                    <button
-                        onclick="history.back()">
-                        Go Back
-                    </button>
-
-                </div>
-
-            `;
-
+                    <h1>Couldn't find that one.</h1>
+                    <p>The movie might not exist, or the movie database isn't answering right now.</p>
+                    <a class="button" href="/">Back to the home page</a>
+                </div>`;
         }
 
     }
 
 
-
     function displayMovie(movie) {
 
-        const poster =
-            movie.poster_path
-                ? `https://image.tmdb.org/t/p/w780${movie.poster_path}`
-                : null;
+        const poster = posterUrl(movie.poster_path, "w500");
+        const genres = (movie.genres || []).map(g => escapeHtml(g.name));
+        const runtime = movie.runtime
+            ? `${Math.floor(movie.runtime / 60)}h ${String(movie.runtime % 60).padStart(2, "0")}m` : null;
 
+        document.title = `${movie.title} (${yearOf(movie)}) · UniFilm`;
 
-        const genres =
-            movie.genres
-                ? movie.genres
-                    .map(genre => genre.name)
-                    .join(" • ")
-                : "Unknown";
+        document.getElementById("movieDetails").innerHTML = `
 
+            <article class="movie-sheet">
 
-        const year =
-            movie.release_date
-                ? movie.release_date.substring(0, 4)
-                : "Unknown";
-
-
-        document.getElementById(
-            "movieDetails"
-        ).innerHTML = `
-
-            <div class="movie-details-card">
-
-
-                ${
-                    poster
-                        ? `
-                            <img
-                                class="movie-details-poster"
-                                src="${poster}"
-                                alt="${movie.title}">
-                          `
-                        : `
-                            <div class="movie-details-no-poster">
-                                No Poster
-                            </div>
-                          `
-                }
-
+                <div class="movie-poster-wrap">
+                    ${poster
+                        ? `<img class="movie-details-poster" src="${poster}" alt="Poster for ${escapeHtml(movie.title)}">`
+                        : `<div class="no-poster big">${escapeHtml(movie.title)}</div>`}
+                </div>
 
                 <div class="movie-details-info">
 
-                    <h1>
-                        ${movie.title}
-                    </h1>
+                    <h1 class="movie-title">${escapeHtml(movie.title)}</h1>
+                    ${movie.tagline ? `<p class="movie-tagline">${escapeHtml(movie.tagline)}</p>` : ""}
 
+                    <dl class="movie-facts mono">
+                        <div><dt>Year</dt><dd>${yearOf(movie)}</dd></div>
+                        ${runtime ? `<div><dt>Runtime</dt><dd>${runtime}</dd></div>` : ""}
+                        <div><dt>TMDB</dt><dd>★ ${ratingOf(movie)}</dd></div>
+                    </dl>
 
-                    <div class="movie-meta">
+                    ${genres.length ? `<ul class="movie-genres">${genres.map(g => `<li>${g}</li>`).join("")}</ul>` : ""}
 
-                        <span>
-                            ${year}
-                        </span>
+                    <p class="movie-overview">${escapeHtml(movie.overview || "TMDB doesn't have a summary for this one yet.")}</p>
 
-                        <span>
-                            ⭐ ${
-                                movie.vote_average
-                                    ? movie.vote_average.toFixed(1)
-                                    : "N/A"
-                            }
-                        </span>
-
+                    <div class="movie-actions">
+                        <button class="button primary" id="addListButton" type="button">+ Add to my list</button>
+                        <button class="button" id="voteButton" type="button">Vote for monthly pick</button>
                     </div>
-
-
-                    <p class="movie-genres">
-                        ${genres}
-                    </p>
-
-
-                    <p class="movie-overview">
-
-                        ${
-                            movie.overview
-                                || "No overview available."
-                        }
-
-                    </p>
-
-
-                    <button
-                        class="add-list-button"
-                        id="addListButton">
-
-                        + Add to My List
-
-                    </button>
+                    <p class="movie-action-note" id="voteNote"></p>
 
                 </div>
 
-            </div>
+            </article>
 
 
+            <section class="discussion" aria-labelledby="discussTitle">
 
-            <!-- CHAT ROOMS -->
-
-            <section class="movie-chat-section">
-
-                <h2>
-                    Discuss this movie
-                </h2>
-
+                <div class="section-head">
+                    <h2 class="section-title" id="discussTitle">What members thought</h2>
+                    <span class="section-note">sorted into three piles by whoever wrote the review</span>
+                </div>
 
                 <div class="chat-room-row">
 
                     <div class="chat-room liked-room">
-                        <h3>💚 Liked it <span class="room-count" id="count-LIKED"></span></h3>
-                        <p>Reviews from people who liked this movie.</p>
+                        <h3>Liked it <span class="room-count mono" id="count-LIKED"></span></h3>
                         <div class="room-reviews" id="reviews-LIKED"></div>
                     </div>
 
                     <div class="chat-room mixed-room">
-                        <h3>🤷 Mixed <span class="room-count" id="count-MIXED"></span></h3>
-                        <p>Reviews from people somewhere in the middle.</p>
+                        <h3>Mixed <span class="room-count mono" id="count-MIXED"></span></h3>
                         <div class="room-reviews" id="reviews-MIXED"></div>
                     </div>
 
                     <div class="chat-room disliked-room">
-                        <h3>👎 Didn't like it <span class="room-count" id="count-DISLIKED"></span></h3>
-                        <p>Reviews from people who didn't like this movie.</p>
+                        <h3>Didn't like it <span class="room-count mono" id="count-DISLIKED"></span></h3>
                         <div class="room-reviews" id="reviews-DISLIKED"></div>
                     </div>
 
                 </div>
 
             </section>
-
         `;
 
         setupMyListButton(movie);
+        setupVoteButton(movie);
         loadReviews(movie.id);
 
     }
 
 
-    /* ---------- helpers ---------- */
+    /* ---------- MONTHLY PICK VOTE ---------- */
 
-    function escapeHtml(text) {
-        return String(text ?? "").replace(/[&<>"']/g, c => ({
-            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        }[c]));
-    }
+    async function setupVoteButton(movie) {
 
-    function postForm(url, data) {
-        return fetch(url, { method: "POST", body: new URLSearchParams(data) });
+        const button = document.getElementById("voteButton");
+        const note = document.getElementById("voteNote");
+
+        function show(myVote) {
+            const mine = !!myVote && myVote.movieId === movie.id;
+            button.textContent = mine ? "✓ Your monthly pick" : "Vote for monthly pick";
+            button.classList.toggle("voted", mine);
+            button.disabled = mine;
+            note.innerHTML = myVote && !mine
+                ? `Your vote this month is on <b>${escapeHtml(myVote.title)}</b>. Voting here moves it.`
+                : "";
+        }
+
+        if (LOGGED_IN) {
+            try {
+                show((await (await fetch("/api/monthly-pick")).json()).myVote);
+            } catch (error) {
+                console.error("Could not load your vote:", error);
+            }
+        }
+
+        button.addEventListener("click", async () => {
+            if (!LOGGED_IN) {
+                window.location.href = "/login";
+                return;
+            }
+            button.disabled = true;
+            if (await voteForMonthlyPick(movie)) {
+                show({ movieId: movie.id, title: movie.title });
+            } else {
+                button.disabled = false;
+                note.textContent = "Couldn't save your vote. Try again?";
+            }
+        });
     }
 
 
@@ -364,7 +299,7 @@
                 count.textContent = reviews.length ? reviews.length : "";
 
                 if (!reviews.length) {
-                    box.innerHTML = `<p class="room-empty">No one here yet.</p>`;
+                    box.innerHTML = `<p class="room-empty">Nobody yet.</p>`;
                     continue;
                 }
 
@@ -375,7 +310,7 @@
                         <div class="rr-body">
                             <div class="rr-head">
                                 <a class="rr-name" href="/u/${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
-                                ${r.score ? `<span class="rr-score">★ ${Number(r.score)}</span>` : ""}
+                                ${r.score ? `<span class="rr-score mono">${Number(r.score)}/10</span>` : ""}
                                 <span class="rr-meta">${escapeHtml(r.status)} · ${escapeHtml(r.ago)}</span>
                             </div>
                             ${r.review ? `<p class="rr-text">${escapeHtml(r.review)}</p>` : ""}
@@ -423,7 +358,7 @@
     }
 
     function markInList(button, inList) {
-        button.textContent = inList ? "✓ In My List · Edit" : "+ Add to My List";
+        button.textContent = inList ? "✓ On your list · edit" : "+ Add to my list";
         button.classList.toggle("in-list", inList);
     }
 
@@ -453,9 +388,9 @@
         function openDialog() {
 
             document.getElementById("dialogTitle").textContent = movie.title;
-            document.getElementById("dialogKicker").textContent = entry.inList ? "Edit your entry" : "Add to My List";
+            document.getElementById("dialogKicker").textContent = entry.inList ? "Edit your entry" : "Add to my list";
             const poster = document.getElementById("dialogPoster");
-            poster.src = movie.poster_path ? `https://image.tmdb.org/t/p/w185${movie.poster_path}` : "";
+            poster.src = posterUrl(movie.poster_path, "w185") || "";
             poster.hidden = !movie.poster_path;
 
             document.querySelector(`input[name=status][value=${entry.status || "COMPLETED"}]`).checked = true;
@@ -466,7 +401,7 @@
             document.getElementById("reviewCount").textContent = reviewText.value.length;
 
             removeButton.hidden = !entry.inList;
-            saveButton.textContent = entry.inList ? "Save changes" : "Add to My List";
+            saveButton.textContent = entry.inList ? "Save changes" : "Add to my list";
             errorBox.hidden = true;
             updateReviewVisibility();
 

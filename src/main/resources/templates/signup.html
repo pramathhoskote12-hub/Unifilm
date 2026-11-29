@@ -5,21 +5,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign up · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
 
+<link rel="stylesheet" href="/css/nav.css">
 <header class="top-bar">
-    <a href="/" class="logo">UniFilm</a>
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
 </header>
 
-<main class="auth-page">
+<main class="auth-page" id="main">
 
     <form class="auth-card" action="/signup" method="post" novalidate>
 
-        <h1 class="auth-title">Create your account</h1>
-        <p class="auth-subtitle">Save movies to your list and vote for the monthly pick.</p>
+        <p class="kicker">New member</p>
+        <h1 class="auth-title">Join the club</h1>
+        <p class="auth-subtitle">Keep a list, write reviews and get a vote on what we screen each month.</p>
 
         <div class="auth-error" th:if="${error}" th:text="${error}">Error</div>
 
@@ -35,13 +38,13 @@
         <label class="auth-label" for="password">Password</label>
         <input class="auth-input" id="password" name="password" type="password"
                autocomplete="new-password" required minlength="8">
-        <span class="auth-hint">At least 8 characters.</span>
+        <span class="auth-hint">8 characters or more.</span>
 
         <label class="auth-label" for="confirmPassword">Confirm password</label>
         <input class="auth-input" id="confirmPassword" name="confirmPassword" type="password"
                autocomplete="new-password" required minlength="8">
 
-        <button class="auth-submit" type="submit">Sign up</button>
+        <button class="auth-submit" type="submit">Create my account</button>
 
         <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
 

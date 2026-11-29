@@ -5,21 +5,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log in · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
 
+<link rel="stylesheet" href="/css/nav.css">
 <header class="top-bar">
-    <a href="/" class="logo">UniFilm</a>
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
 </header>
 
-<main class="auth-page">
+<main class="auth-page" id="main">
 
     <form class="auth-card" action="/login" method="post">
 
-        <h1 class="auth-title">Welcome back</h1>
-        <p class="auth-subtitle">Log in to see your list.</p>
+        <p class="kicker">Members</p>
+        <h1 class="auth-title">Log in</h1>
+        <p class="auth-subtitle">Your list, your reviews and your vote are waiting.</p>
 
         <div class="auth-error" th:if="${error}" th:text="${error}">Error</div>
 
@@ -34,7 +37,7 @@
 
         <button class="auth-submit" type="submit">Log in</button>
 
-        <p class="auth-switch">New to UniFilm? <a href="/signup">Create an account</a></p>
+        <p class="auth-switch">Not a member yet? <a href="/signup">Join the club</a>, it's free.</p>
 
     </form>
 

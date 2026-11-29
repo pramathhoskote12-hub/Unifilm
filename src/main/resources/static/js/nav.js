@@ -11,6 +11,7 @@
     function setOpen(open) {
         drawer.classList.toggle("open", open);
         drawer.setAttribute("aria-hidden", String(!open));
+        drawer.inert = !open;   // keeps Tab from wandering into the hidden menu
         avatar.setAttribute("aria-expanded", String(open));
         scrim.hidden = !open;
         document.body.classList.toggle("drawer-locked", open);
@@ -31,7 +32,7 @@
         }
     });
 
-    // Close after following an in-page link (e.g. My List on your own profile).
+    // Close after following an in-page link (e.g. My list on your own profile).
     drawer.querySelectorAll("a").forEach(a =>
         a.addEventListener("click", () => setOpen(false)));
 

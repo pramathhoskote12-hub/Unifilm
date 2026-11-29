@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Members · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/profile.css">
 </head>
@@ -13,11 +14,12 @@
 
 <header th:replace="~{fragments/topbar :: topbar}"></header>
 
-<main class="profile">
+<main class="page profile members-page" id="main">
 
     <div class="members-head">
+        <p class="kicker">Who's in the club</p>
         <h1>Members</h1>
-        <p class="muted"><span th:text="${members.size()}">0</span> film fans, most recently active first.</p>
+        <p class="muted"><span th:text="${members.size()}">0</span> people so far. Whoever was around most recently is at the top.</p>
     </div>
 
     <div class="member-grid">
@@ -30,13 +32,15 @@
             <span class="member-stats">
                 <span><b th:text="${m.entries}">0</b> entries</span>
                 <span><b th:text="${m.completed}">0</b> completed</span>
-                <span>★ <b th:text="${m.meanScore}">0</b></span>
+                <span>avg <b th:text="${m.meanScore}">0</b></span>
             </span>
-            <span class="member-online" th:text="'Active ' + ${m.lastOnline}">Active today</span>
+            <span class="member-online" th:text="'seen ' + ${m.lastOnline}">seen today</span>
         </a>
     </div>
 
 </main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 
 </body>
 </html>

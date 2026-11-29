@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost reel · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/nav.css">
+</head>
+<body>
+
+<header class="top-bar">
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
+</header>
+
+<main class="page error-page" id="main">
+    <p class="kicker mono" th:text="'Error ' + ${status}">Error 404</p>
+    <h1 class="intro-title" th:if="${status == 404}">This reel<br>is missing.</h1>
+    <h1 class="intro-title" th:unless="${status == 404}">The projector<br>jammed.</h1>
+    <p class="intro-text" th:if="${status == 404}">
+        There's nothing at this address. The link might be old, or the member might have changed their name.
+    </p>
+    <p class="intro-text" th:unless="${status == 404}">
+        Something broke on our side. Give it a minute and try again.
+    </p>
+    <a class="button primary" href="/">Back to the home page</a>
+</main>
+
+</body>
+</html>

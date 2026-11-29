@@ -41,10 +41,16 @@ public class HomeController {
         return tmdbService.searchMovies(query);
     }
 
+    @GetMapping("/api/movies/trending")
+    @ResponseBody
+    public String trendingMovies() {
+        return tmdbService.trendingThisWeek();
+    }
+
     @GetMapping("/api/movies/{movieId}")
     @ResponseBody
     public String getMovieDetails(
-            @PathVariable String movieId
+            @PathVariable long movieId
     ) {
         return tmdbService.getMovieDetails(movieId);
     }
@@ -62,24 +68,9 @@ public class HomeController {
 
     /* ---------- CURRENT USER ---------- */
 
-    // The logged-in user if there is one, otherwise the shared demo user.
-    private User getTemporaryUser() {
-
-        User loggedIn =
-                CurrentUserAdvice.findCurrentUser(session, userRepository);
-
-        if (loggedIn != null) {
-            return loggedIn;
-        }
-
-        return userRepository
-                .findByUsername("demoUser")
-                .orElseGet(() ->
-                        userRepository.save(
-                                new User("demoUser")
-                        )
-                );
-
+    // The logged-in user, or null. Lists belong to accounts, so there is no guest list.
+    private User currentUser() {
+        return CurrentUserAdvice.findCurrentUser(session, userRepository);
     }
 
 
@@ -99,8 +90,20 @@ public class HomeController {
             @RequestParam(required = false) String review
     ) {
 
-        User user =
-                getTemporaryUser();
+        User user = currentUser();
+        if (user == null) {
+            return "login";
+        }
+
+        if (title.isBlank()) {
+            return "bad title";
+        }
+        if (title.length() > 255) {
+            title = title.substring(0, 255);
+        }
+        if (score != null && (score < 0 || score > 10)) {
+            score = null;
+        }
 
 
         MovieList existing = movieListRepository
@@ -166,8 +169,13 @@ public class HomeController {
             @RequestParam Long movieId
     ) {
 
-        User user = getTemporaryUser();
+        User user = currentUser();
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+
+        if (user == null) {
+            out.put("inList", false);
+            return out;
+        }
 
         movieListRepository.findByUserIdAndMovieId(user.getId(), movieId).ifPresent(e -> {
             out.put("status", e.getStatus().name());
@@ -307,8 +315,10 @@ public class HomeController {
             @RequestParam Long movieId
     ) {
 
-        User user =
-                getTemporaryUser();
+        User user = currentUser();
+        if (user == null) {
+            return "login";
+        }
 
 
         movieListRepository
@@ -338,8 +348,10 @@ public class HomeController {
             @RequestParam Long movieId
     ) {
 
-        User user =
-                getTemporaryUser();
+        User user = currentUser();
+        if (user == null) {
+            return false;
+        }
 
 
         return movieListRepository

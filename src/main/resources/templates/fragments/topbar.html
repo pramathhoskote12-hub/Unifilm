@@ -9,15 +9,17 @@
 
 <link rel="stylesheet" href="/css/nav.css">
 
+<a class="skip-link" href="#main">Skip to content</a>
+
 <header class="top-bar">
 
-    <a href="/" class="logo">UniFilm</a>
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
 
     <nav class="auth-nav">
 
         <th:block th:if="${currentUser == null}">
             <a href="/login" class="auth-link">Log in</a>
-            <a href="/signup" class="auth-link auth-link-primary">Sign up</a>
+            <a href="/signup" class="auth-link auth-link-primary">Join the club</a>
         </th:block>
 
         <button th:if="${currentUser != null}" type="button" class="nav-avatar" id="navAvatar"
@@ -35,7 +37,7 @@
 
     <div class="drawer-scrim" id="drawerScrim" hidden></div>
 
-    <aside class="side-drawer" id="sideDrawer" aria-label="Your menu" aria-hidden="true">
+    <aside class="side-drawer" id="sideDrawer" aria-label="Your menu" aria-hidden="true" inert>
 
         <div class="drawer-head" th:style="'--hue:' + ${currentUser.avatarHue}">
             <span class="drawer-avatar" th:text="${currentUser.initials}">AB</span>
@@ -47,19 +49,14 @@
         </div>
 
         <nav class="drawer-nav">
-            <a href="/"><span class="dn-icon">🏠</span>Home</a>
-            <a th:href="@{/u/{u}(u=${currentUser.username})}"><span class="dn-icon">👤</span>Your profile</a>
-            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#list'"><span class="dn-icon">🎬</span>My List</a>
-            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#reviews'"><span class="dn-icon">✍️</span>Your reviews</a>
-
-            <hr>
-
-            <a href="/members"><span class="dn-icon">👥</span>Members</a>
-
-            <hr>
+            <a href="/">Home</a>
+            <a href="/#monthly-pick">Monthly pick</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#list'">My list</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#reviews'">My reviews</a>
+            <a href="/members">Members</a>
 
             <form action="/logout" method="post" class="drawer-logout">
-                <button type="submit"><span class="dn-icon">↩</span>Log out</button>
+                <button type="submit">Log out</button>
             </form>
         </nav>
 
