@@ -7,7 +7,7 @@
 
 <th:block th:fragment="topbar">
 
-<link rel="stylesheet" href="/css/nav.css">
+<link rel="stylesheet" th:href="@{/css/nav.css}">
 
 <a class="skip-link" href="#main">Skip to content</a>
 
@@ -63,7 +63,7 @@
 
     </aside>
 
-    <script src="/js/nav.js" defer></script>
+    <script th:src="@{/js/nav.js}" defer></script>
 
 </th:block>
 

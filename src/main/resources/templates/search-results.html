@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Search · UniFilm</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 
@@ -78,8 +78,8 @@
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 
-<script src="/js/common.js"></script>
-<script src="/js/search.js"></script>
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/search.js}"></script>
 
 </body>
 </html>

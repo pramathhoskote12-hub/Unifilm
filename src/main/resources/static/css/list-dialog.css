@@ -590,7 +590,10 @@ button.room-empty:hover {
 /* ---------- TRAILER (easter egg: click the poster three times) ---------- */
 
 .trailer-dialog {
-    width: min(960px, calc(100vw - 24px));
+    /* As big as fits: 90% of the screen width, but never taller than the screen. */
+    width: min(90vw, calc((100vh - 110px) * 16 / 9));
+    max-width: 96vw;
+    max-height: 96vh;
     padding: 0;
     border: 3px solid var(--ink);
     border-radius: var(--radius);
@@ -600,7 +603,7 @@ button.room-empty:hover {
 }
 
 .trailer-dialog::backdrop {
-    background: rgba(27, 25, 21, 0.85);
+    background: rgba(12, 11, 9, 0.92);
 }
 
 .trailer-head {
