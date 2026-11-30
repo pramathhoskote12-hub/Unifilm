@@ -227,26 +227,13 @@
 
                 <div class="section-head">
                     <h2 class="section-title" id="discussTitle">What members thought</h2>
-                    <span class="section-note">sorted into three piles by whoever wrote the review</span>
+                    <span class="section-note">pick the pile that matches how you felt, and say why</span>
                 </div>
 
                 <div class="chat-room-row">
-
-                    <div class="chat-room liked-room">
-                        <h3>Liked it <span class="room-count mono" id="count-LIKED"></span></h3>
-                        <div class="room-reviews" id="reviews-LIKED"></div>
-                    </div>
-
-                    <div class="chat-room mixed-room">
-                        <h3>Mixed <span class="room-count mono" id="count-MIXED"></span></h3>
-                        <div class="room-reviews" id="reviews-MIXED"></div>
-                    </div>
-
-                    <div class="chat-room disliked-room">
-                        <h3>Didn't like it <span class="room-count mono" id="count-DISLIKED"></span></h3>
-                        <div class="room-reviews" id="reviews-DISLIKED"></div>
-                    </div>
-
+                    ${pile("LIKED", "Liked it", "liked")}
+                    ${pile("MIXED", "Mixed", "mixed")}
+                    ${pile("DISLIKED", "Didn't like it", "disliked")}
                 </div>
 
             </section>
@@ -254,6 +241,7 @@
 
         setupMyListButton(movie);
         setupVoteButton(movie);
+        setupPiles(movie.id);
         loadReviews(movie.id);
 
     }
@@ -300,7 +288,111 @@
     }
 
 
-    /* ---------- REVIEWS IN THE THREE SECTIONS ---------- */
+    /* ---------- THE THREE PILES: REVIEWS + COMMENTS ---------- */
+
+    const PILE_PROMPTS = {
+        LIKED: "What did you love about it?",
+        MIXED: "What worked, and what didn't?",
+        DISLIKED: "What put you off?"
+    };
+
+    function pile(verdict, label, cssClass) {
+        return `
+            <div class="chat-room ${cssClass}-room" data-verdict="${verdict}">
+                <h3>
+                    <button type="button" class="pile-head js-open-composer" aria-controls="composer-${verdict}">
+                        <span>${label} <span class="room-count mono" id="count-${verdict}"></span></span>
+                        <span class="pile-plus" aria-hidden="true">+</span>
+                    </button>
+                </h3>
+
+                <form class="composer" id="composer-${verdict}" hidden>
+                    <label class="sr-only" for="text-${verdict}">Your thoughts (${label})</label>
+                    <textarea id="text-${verdict}" maxlength="1000" rows="3"
+                              placeholder="${PILE_PROMPTS[verdict]} No spoilers please."></textarea>
+                    <div class="composer-row">
+                        <span class="mono composer-count"><span>0</span>/1000</span>
+                        <button type="button" class="link-button js-cancel">Cancel</button>
+                        <button type="submit" class="button primary small">Post</button>
+                    </div>
+                    <p class="composer-error" hidden></p>
+                </form>
+
+                <div class="room-reviews" id="reviews-${verdict}"></div>
+            </div>`;
+    }
+
+    function setupPiles(movieId) {
+
+        document.querySelectorAll(".chat-room").forEach(room => {
+
+            const verdict = room.dataset.verdict;
+            const form = room.querySelector(".composer");
+            const text = form.querySelector("textarea");
+            const count = form.querySelector(".composer-count span");
+            const error = form.querySelector(".composer-error");
+            const post = form.querySelector("button[type=submit]");
+
+            function open() {
+                if (!LOGGED_IN) {
+                    window.location.href = "/login";
+                    return;
+                }
+                // Only one box open at a time.
+                document.querySelectorAll(".composer").forEach(f => { if (f !== form) f.hidden = true; });
+                form.hidden = false;
+                text.focus();
+            }
+
+            room.addEventListener("click", e => {
+                if (e.target.closest(".js-open-composer, .js-empty")) open();
+            });
+
+            form.querySelector(".js-cancel").addEventListener("click", () => {
+                form.hidden = true;
+                error.hidden = true;
+            });
+
+            text.addEventListener("input", () => count.textContent = text.value.length);
+
+            form.addEventListener("submit", async e => {
+                e.preventDefault();
+                if (!text.value.trim()) {
+                    error.textContent = "Write something first.";
+                    error.hidden = false;
+                    return;
+                }
+                post.disabled = true;
+                try {
+                    const res = await postForm(`/api/movies/${movieId}/comments`, { verdict, text: text.value });
+                    if (res.status === 401) {
+                        window.location.href = "/login";
+                        return;
+                    }
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Couldn't post that.");
+                    text.value = "";
+                    count.textContent = "0";
+                    form.hidden = true;
+                    error.hidden = true;
+                    await loadReviews(movieId);
+                } catch (err) {
+                    error.textContent = err.message;
+                    error.hidden = false;
+                } finally {
+                    post.disabled = false;
+                }
+            });
+        });
+
+        // Delete your own comment.
+        document.querySelector(".chat-room-row").addEventListener("click", async e => {
+            const btn = e.target.closest(".js-delete-comment");
+            if (!btn || !confirm("Delete this comment?")) return;
+            const res = await postForm(`/api/comments/${btn.dataset.id}/delete`, {});
+            if (res.ok) loadReviews(movieId);
+        });
+    }
 
     async function loadReviews(id) {
 
@@ -318,7 +410,10 @@
                 count.textContent = reviews.length ? reviews.length : "";
 
                 if (!reviews.length) {
-                    box.innerHTML = `<p class="room-empty">Nobody yet.</p>`;
+                    box.innerHTML = `
+                        <button type="button" class="room-empty js-empty">
+                            Nobody yet. ${LOGGED_IN ? "Be the first to say something." : "Log in and be the first."}
+                        </button>`;
                     continue;
                 }
 
@@ -330,12 +425,14 @@
                             <div class="rr-head">
                                 <a class="rr-name" href="/u/${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
                                 ${r.score ? `<span class="rr-score mono">${Number(r.score)}/10</span>` : ""}
-                                <span class="rr-meta">${escapeHtml(r.status)} · ${escapeHtml(r.ago)}</span>
+                                <span class="rr-meta">${r.type === "review" ? `${escapeHtml(r.status)} · ` : ""}${escapeHtml(r.ago)}</span>
+                                ${r.mine ? `<button type="button" class="rr-delete js-delete-comment" data-id="${Number(r.id)}">delete</button>` : ""}
                             </div>
                             ${r.review ? `<p class="rr-text">${escapeHtml(r.review)}</p>` : ""}
                         </div>
                     </article>
-                `).join("");
+                `).join("") + `
+                    <button type="button" class="room-add js-open-composer">+ Add your thoughts</button>`;
             }
 
         } catch (error) {

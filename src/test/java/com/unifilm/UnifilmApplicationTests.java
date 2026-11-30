@@ -43,6 +43,40 @@ class UnifilmApplicationTests {
     }
 
     @Test
+    void commentsGoIntoTheirPileAndOnlyTheAuthorCanDelete() throws Exception {
+        MockHttpSession alice = signUp("alice_c");
+        MockHttpSession bob = signUp("bob_c");
+
+        mvc.perform(post("/api/movies/27205/comments").param("verdict", "MIXED").param("text", "Great score, long middle."))
+                .andExpect(status().isUnauthorized());
+
+        String body = mvc.perform(post("/api/movies/27205/comments").session(alice)
+                        .param("verdict", "MIXED").param("text", "Great score, long middle."))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String id = body.replaceAll("\\D", "");
+
+        mvc.perform(get("/api/movies/27205/reviews").session(alice))
+                .andExpect(jsonPath("$.sections.MIXED[0].review").value("Great score, long middle."))
+                .andExpect(jsonPath("$.sections.MIXED[0].mine").value(true))
+                .andExpect(jsonPath("$.sections.LIKED").isEmpty());
+
+        mvc.perform(post("/api/comments/" + id + "/delete").session(bob)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/comments/" + id + "/delete").session(alice)).andExpect(status().isOk());
+        mvc.perform(get("/api/movies/27205/reviews")).andExpect(jsonPath("$.sections.MIXED").isEmpty());
+    }
+
+    private MockHttpSession signUp(String name) throws Exception {
+        return (MockHttpSession) mvc.perform(post("/signup")
+                        .param("username", name)
+                        .param("email", name + "@example.com")
+                        .param("password", "longpassword")
+                        .param("confirmPassword", "longpassword"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getRequest().getSession();
+    }
+
+    @Test
     void signUpThenVoteForMonthlyPick() throws Exception {
         MockHttpSession session = (MockHttpSession) mvc.perform(post("/signup")
                         .param("username", "test_member")

@@ -11,6 +11,7 @@ public class HomeController {
     private final UserRepository userRepository;
     private final MovieListRepository movieListRepository;
     private final RatingRepository ratingRepository;
+    private final MovieCommentRepository commentRepository;
     // Spring injects a request-scoped proxy for the current session.
     private final HttpSession session;
 
@@ -19,8 +20,10 @@ public class HomeController {
             UserRepository userRepository,
             MovieListRepository movieListRepository,
             RatingRepository ratingRepository,
+            MovieCommentRepository commentRepository,
             HttpSession session
     ) {
+        this.commentRepository = commentRepository;
         this.tmdbService = tmdbService;
         this.userRepository = userRepository;
         this.movieListRepository = movieListRepository;
@@ -191,39 +194,66 @@ public class HomeController {
     }
 
 
-    /* ---------- REVIEWS FOR A MOVIE (the three sections) ---------- */
+    /* ---------- REVIEWS + COMMENTS FOR A MOVIE (the three piles) ---------- */
 
+    // Each pile mixes list reviews (one per member, with their score) and comments
+    // (posted straight into the pile, as many as people like), newest first.
     @GetMapping("/api/movies/{movieId}/reviews")
     @ResponseBody
     public java.util.Map<String, Object> movieReviews(
             @PathVariable Long movieId
     ) {
 
+        User me = currentUser();
+
         java.util.Map<String, java.util.List<java.util.Map<String, Object>>> sections = new java.util.LinkedHashMap<>();
         for (Verdict v : Verdict.values()) {
             sections.put(v.name(), new java.util.ArrayList<>());
         }
 
+        java.util.List<java.util.Map.Entry<java.time.LocalDateTime, java.util.Map<String, Object>>> all = new java.util.ArrayList<>();
+
         movieListRepository.findByMovieId(movieId).stream()
                 .filter(e -> e.getVerdict() != null && e.getUser().getPasswordHash() != null)
-                .sorted(java.util.Comparator.comparing(MovieList::getUpdatedAt).reversed())
                 .forEach(e -> {
-                    java.util.Map<String, Object> r = new java.util.LinkedHashMap<>();
-                    r.put("username", e.getUser().getUsername());
-                    r.put("initials", e.getUser().getInitials());
-                    r.put("hue", e.getUser().getAvatarHue());
+                    java.util.Map<String, Object> r = person(e.getUser());
+                    r.put("type", "review");
+                    r.put("verdict", e.getVerdict().name());
                     r.put("status", e.getStatus().getLabel());
                     r.put("score", ratingRepository.findByUserIdAndMovieId(e.getUser().getId(), movieId)
                             .map(Rating::getScore).orElse(null));
                     r.put("review", e.getReview());
                     r.put("ago", ProfileController.timeAgo(e.getUpdatedAt()));
-                    sections.get(e.getVerdict().name()).add(r);
+                    all.add(java.util.Map.entry(e.getUpdatedAt(), r));
                 });
+
+        commentRepository.findByMovieId(movieId).forEach(c -> {
+            java.util.Map<String, Object> r = person(c.getUser());
+            r.put("type", "comment");
+            r.put("id", c.getId());
+            r.put("verdict", c.getVerdict().name());
+            r.put("review", c.getText());
+            r.put("ago", ProfileController.timeAgo(c.getCreatedAt()));
+            r.put("mine", me != null && me.getId().equals(c.getUser().getId()));
+            all.add(java.util.Map.entry(c.getCreatedAt(), r));
+        });
+
+        all.sort(java.util.Map.Entry.<java.time.LocalDateTime, java.util.Map<String, Object>>comparingByKey().reversed());
+        all.forEach(e -> sections.get((String) e.getValue().get("verdict")).add(e.getValue()));
 
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("sections", sections);
+        out.put("loggedIn", me != null);
         return out;
 
+    }
+
+    private static java.util.Map<String, Object> person(User u) {
+        java.util.Map<String, Object> r = new java.util.LinkedHashMap<>();
+        r.put("username", u.getUsername());
+        r.put("initials", u.getInitials());
+        r.put("hue", u.getAvatarHue());
+        return r;
     }
 
 
