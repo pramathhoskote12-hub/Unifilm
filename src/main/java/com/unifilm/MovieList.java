@@ -181,6 +181,10 @@ public class MovieList {
         return updatedAt != null ? updatedAt : addedAt;
     }
 
+    public void setAddedAt(LocalDateTime addedAt) {
+        this.addedAt = addedAt;
+    }
+
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }

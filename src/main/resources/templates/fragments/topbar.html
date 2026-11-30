@@ -53,6 +53,7 @@
             <a href="/#monthly-pick">Monthly pick</a>
             <a th:href="@{/u/{u}(u=${currentUser.username})} + '#list'">My list</a>
             <a th:href="@{/u/{u}(u=${currentUser.username})} + '#reviews'">My reviews</a>
+            <a href="/import">Import from Letterboxd / MAL</a>
             <a href="/members">Members</a>
 
             <form action="/logout" method="post" class="drawer-logout">

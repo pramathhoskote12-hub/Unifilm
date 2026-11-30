@@ -1,0 +1,266 @@
+/* =========================================================
+   "Bring your list" page
+   ========================================================= */
+
+.import-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(52px, 8vw, 96px);
+    line-height: 0.92;
+    text-transform: uppercase;
+}
+
+.import-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-top: 8px;
+}
+
+.source {
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: 6px 6px 0 var(--ink);
+}
+
+/* each source gets its own colour band, like a ticket for a different screen */
+.source-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 14px 22px;
+    border-bottom: var(--border);
+    color: var(--card);
+}
+
+.source-head.lb {
+    background: var(--completed);
+}
+
+.source-head.mal {
+    background: var(--watching);
+}
+
+.source-head h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.source-head .mono {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.source-part {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 22px 22px;
+}
+
+.source-part + .source-part {
+    border-top: 2px dashed var(--ink);
+}
+
+.source-part h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.tag {
+    margin-left: 6px;
+    padding: 1px 7px;
+    background: var(--mustard);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    vertical-align: 2px;
+}
+
+.steps {
+    margin: 0;
+    padding-left: 22px;
+    color: var(--ink-soft);
+    font-size: 15px;
+}
+
+.steps li + li {
+    margin-top: 4px;
+}
+
+.part-note {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+}
+
+.file-pick {
+    position: relative;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+}
+
+.file-pick input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.file-name {
+    display: block;
+    padding: 14px;
+    border: 2px dashed var(--ink);
+    background: var(--paper);
+    font-family: var(--mono);
+    font-size: 14px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-pick:hover .file-name,
+.file-pick input:focus-visible + .file-name {
+    background: var(--mustard-soft);
+}
+
+.inline-field {
+    display: flex;
+    width: 100%;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--paper);
+}
+
+.inline-field:focus-within {
+    box-shadow: 3px 3px 0 var(--red);
+    background: var(--card);
+}
+
+.prefix {
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 10px;
+    color: var(--ink-faint);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.inline-field input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 10px 0 2px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font: 500 16px var(--mono);
+    outline: none;
+}
+
+.source-footnote {
+    margin: 0;
+    padding: 12px 22px;
+    border-top: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
+.button:disabled,
+.inline-field input:disabled {
+    opacity: 0.55;
+}
+
+
+/* ---------- progress + result ---------- */
+
+.import-result {
+    margin-top: 48px;
+    padding: 24px 26px;
+    border: var(--border);
+    border-left: 10px solid var(--completed);
+    background: var(--card);
+    scroll-margin-top: 90px;
+}
+
+.import-result.failed {
+    border-left-color: var(--red);
+}
+
+.meter {
+    height: 16px;
+    margin: 16px 0 6px;
+    border: 2px solid var(--ink);
+    background: var(--paper-dark);
+}
+
+.meter span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--mustard);
+    border-right: 2px solid var(--ink);
+    transition: width 0.4s;
+}
+
+.import-result.failed .meter {
+    display: none;
+}
+
+.result-count {
+    margin: 0 0 12px;
+    color: var(--ink-faint);
+    font-size: 13px;
+}
+
+.result-facts {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 16px;
+}
+
+.result-facts b {
+    font-family: var(--mono);
+    color: var(--red);
+}
+
+.not-found {
+    margin-top: 16px;
+}
+
+.not-found summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.not-found ul {
+    columns: 2 220px;
+    margin: 10px 0 0;
+    padding-left: 20px;
+    font-size: 14px;
+}
+
+.result-actions {
+    margin: 20px 0 0;
+}
+
+@media (max-width: 860px) {
+    .import-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -195,7 +195,7 @@
         </div>
 
         <p class="panel-empty" th:if="${totalEntries == 0}">
-            <span th:if="${isOwner}">Your list is empty. <a href="/">Search for a movie</a> and press "Add to my list".</span>
+            <span th:if="${isOwner}">Your list is empty. <a href="/">Search for a movie</a> and press "Add to my list", or <a href="/import">bring your list from Letterboxd or MyAnimeList</a>.</span>
             <span th:unless="${isOwner}">This list is empty.</span>
         </p>
 

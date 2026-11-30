@@ -19,6 +19,11 @@ Movie data comes from [TMDB](https://www.themoviedb.org/).
 - **Movie pages**: details from TMDB plus members' reviews in three piles.
 - **Profiles** (`/u/<username>`): stats, score spread, top genres, favourites, a 12-week
   activity grid, recent updates, reviews and the full list (editable by the owner).
+- **Bring your list** (`/import`): import from **Letterboxd** (the export ZIP for your whole
+  history, or a username for the recent diary) or **MyAnimeList** (a public username, or the
+  XML export for private lists). Titles are matched on TMDB in the background, with your
+  status, score, review and dates kept. Entries already on your list are left alone.
+  MyAnimeList TV series are skipped, since UniFilm tracks movies.
 - **Members** page listing everyone.
 
 The design notes behind the look (paper and ink, ticket stubs, no AI-template defaults)
@@ -102,6 +107,7 @@ src/main/java/com/unifilm/
   AuthController.java         sign up, log in, log out
   ProfileController.java      profiles and the members page
   MonthlyPickController.java  monthly pick votes
+  ImportController.java       Letterboxd / MyAnimeList import (+ ImportService, ListImportParsers)
   TmdbService.java            calls to the TMDB API
   ...                         entities (User, MovieList, Rating, MonthlyVote) and repositories
 src/main/resources/

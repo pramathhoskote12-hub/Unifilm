@@ -73,6 +73,17 @@ public class TmdbService {
     }
 
 
+    /** Search limited to one release year (used when importing lists). */
+    public String searchMovies(String query, int year) {
+        return get(UriComponentsBuilder
+                .fromUriString(baseUrl + "/search/movie")
+                .queryParam("query", query)
+                .queryParam("primary_release_year", year)
+                .queryParam("language", "en-US")
+                .queryParam("include_adult", false), LIST_TTL_MS);
+    }
+
+
     public String getMovieDetails(long movieId) {
         return get(UriComponentsBuilder
                 .fromUriString(baseUrl + "/movie/" + movieId)
