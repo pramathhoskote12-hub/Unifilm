@@ -1,25 +1,39 @@
 package com.unifilm;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * Talks to The Movie Database (TMDB). Every method returns TMDB's JSON as-is,
  * so the browser can read it directly.
+ *
+ * Some networks (several Indian ISPs among them) randomly reset connections to
+ * api.themoviedb.org, so requests are retried a few times and answers are cached.
+ * On a normal server network the first try almost always works.
  */
 @Service
 public class TmdbService {
 
-    private static final int MAX_ATTEMPTS = 3;
+    private static final Logger LOG = LoggerFactory.getLogger(TmdbService.class);
 
-    // Trending changes slowly, so keep it for 30 minutes instead of asking TMDB on every page load.
-    private static final long TRENDING_CACHE_MS = 30 * 60 * 1000;
+    private static final int MAX_ATTEMPTS = 6;
+    private static final long DETAILS_TTL_MS = 6 * 60 * 60 * 1000L;   // movie details barely change
+    private static final long LIST_TTL_MS = 30 * 60 * 1000L;          // search + trending
+    private static final int CACHE_SIZE = 500;
 
     @Value("${tmdb.api.token}")
     private String token;
@@ -27,10 +41,27 @@ public class TmdbService {
     @Value("${tmdb.api.base-url}")
     private String baseUrl;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
-    private String trendingCache;
-    private long trendingCachedAt;
+    // Small "least recently used" cache: URL -> answer.
+    private final Map<String, Cached> cache = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
+            return size() > CACHE_SIZE;
+        }
+    };
+
+    private record Cached(String body, long expiresAt) {
+    }
+
+    public TmdbService() {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(4))
+                .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        this.restTemplate = new RestTemplate(factory);
+    }
 
 
     public String searchMovies(String query) {
@@ -38,34 +69,48 @@ public class TmdbService {
                 .fromUriString(baseUrl + "/search/movie")
                 .queryParam("query", query)
                 .queryParam("language", "en-US")
-                .queryParam("include_adult", false));
+                .queryParam("include_adult", false), LIST_TTL_MS);
     }
 
 
     public String getMovieDetails(long movieId) {
         return get(UriComponentsBuilder
                 .fromUriString(baseUrl + "/movie/" + movieId)
-                .queryParam("language", "en-US"));
+                .queryParam("language", "en-US"), DETAILS_TTL_MS);
     }
 
 
     /** Movies trending on TMDB this week. */
-    public synchronized String trendingThisWeek() {
-        long now = System.currentTimeMillis();
-        if (trendingCache == null || now - trendingCachedAt > TRENDING_CACHE_MS) {
-            trendingCache = get(UriComponentsBuilder
-                    .fromUriString(baseUrl + "/trending/movie/week")
-                    .queryParam("language", "en-US"));
-            trendingCachedAt = now;
-        }
-        return trendingCache;
+    public String trendingThisWeek() {
+        return get(UriComponentsBuilder
+                .fromUriString(baseUrl + "/trending/movie/week")
+                .queryParam("language", "en-US"), LIST_TTL_MS);
     }
 
 
-    /** Sends the request, trying again a couple of times if TMDB or the network hiccups. */
-    private String get(UriComponentsBuilder uri) {
+    /** Returns a cached answer if there is a fresh one, otherwise asks TMDB (with retries). */
+    private String get(UriComponentsBuilder uri, long ttlMs) {
 
         String url = uri.build().toUriString();
+        long now = System.currentTimeMillis();
+
+        synchronized (cache) {
+            Cached hit = cache.get(url);
+            if (hit != null && hit.expiresAt() > now) {
+                return hit.body();
+            }
+        }
+
+        String body = fetchWithRetries(url);
+
+        synchronized (cache) {
+            cache.put(url, new Cached(body, now + ttlMs));
+        }
+        return body;
+    }
+
+
+    private String fetchWithRetries(String url) {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
@@ -81,8 +126,9 @@ public class TmdbService {
                 if (attempt >= MAX_ATTEMPTS) {
                     throw e;
                 }
+                LOG.debug("TMDB attempt {} failed ({}), retrying", attempt, e.getMessage());
                 try {
-                    Thread.sleep(500L * attempt);
+                    Thread.sleep(200L * attempt);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     throw e;

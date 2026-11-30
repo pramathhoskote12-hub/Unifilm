@@ -142,19 +142,38 @@
 
         const box = document.getElementById("movieDetails");
 
-        try {
-            const res = await fetch(`/api/movies/${encodeURIComponent(movieId)}`);
-            if (!res.ok) throw new Error(`status ${res.status}`);
-            displayMovie(await res.json());
-        } catch (error) {
-            console.error(error);
-            box.innerHTML = `
-                <div class="movie-error">
-                    <h1>Couldn't find that one.</h1>
-                    <p>The movie might not exist, or the movie database isn't answering right now.</p>
-                    <a class="button" href="/">Back to the home page</a>
-                </div>`;
+        let status = 0;
+
+        // If the movie database hiccups, quietly try again a couple of times.
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                const res = await fetch(`/api/movies/${encodeURIComponent(movieId)}`);
+                status = res.status;
+                if (res.ok) {
+                    displayMovie(await res.json());
+                    return;
+                }
+                if (status === 404 || status === 400) break;   // no such movie, retrying won't help
+            } catch (error) {
+                console.error(error);
+            }
+            await new Promise(r => setTimeout(r, 800 * attempt));
         }
+
+        box.innerHTML = (status === 404 || status === 400) ? `
+            <div class="movie-error">
+                <h1>Couldn't find that one.</h1>
+                <p>There's no movie with this address on TMDB.</p>
+                <a class="button" href="/">Back to the home page</a>
+            </div>` : `
+            <div class="movie-error">
+                <h1>The projector jammed.</h1>
+                <p>The movie database didn't answer this time. It usually works on the next try.</p>
+                <div class="movie-actions">
+                    <button class="button primary" type="button" onclick="location.reload()">Try again</button>
+                    <a class="button" href="/">Back to the home page</a>
+                </div>
+            </div>`;
 
     }
 
