@@ -86,6 +86,14 @@ public class TmdbService {
     }
 
 
+    /** Trailers, teasers and clips for a movie. */
+    public String videos(long movieId) {
+        return get(UriComponentsBuilder
+                .fromUriString(baseUrl + "/movie/" + movieId + "/videos")
+                .queryParam("language", "en-US"), DETAILS_TTL_MS);
+    }
+
+
     /** TMDB's list of movie genres (id + name). */
     public String genres() {
         return get(UriComponentsBuilder

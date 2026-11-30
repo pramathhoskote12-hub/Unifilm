@@ -81,6 +81,40 @@ public class HomeController {
         return tmdbService.discover(genre, yearFrom, yearTo, minRating, sort, Math.max(1, Math.min(page, 50)));
     }
 
+    // The best YouTube trailer for a movie: official trailer > any trailer > teaser.
+    @GetMapping("/api/movies/{movieId}/trailer")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<java.util.Map<String, String>> trailer(
+            @PathVariable long movieId
+    ) {
+        tools.jackson.databind.JsonNode best = null;
+        int bestRank = Integer.MAX_VALUE;
+
+        for (tools.jackson.databind.JsonNode v : JSON.readTree(tmdbService.videos(movieId)).path("results")) {
+            if (!"YouTube".equals(v.path("site").asString(""))) continue;
+            String type = v.path("type").asString("");
+            boolean official = v.path("official").asBoolean(false);
+            int rank = switch (type) {
+                case "Trailer" -> official ? 0 : 1;
+                case "Teaser" -> official ? 2 : 3;
+                default -> -1;
+            };
+            if (rank >= 0 && rank < bestRank) {
+                best = v;
+                bestRank = rank;
+            }
+        }
+
+        if (best == null) {
+            return org.springframework.http.ResponseEntity.notFound().build();
+        }
+        return org.springframework.http.ResponseEntity.ok(java.util.Map.of(
+                "key", best.path("key").asString(""),
+                "name", best.path("name").asString("Trailer")));
+    }
+
+    private static final tools.jackson.databind.ObjectMapper JSON = new tools.jackson.databind.ObjectMapper();
+
     @GetMapping("/api/movies/trending")
     @ResponseBody
     public String trendingMovies() {

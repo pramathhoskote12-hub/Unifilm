@@ -245,7 +245,85 @@
         setupVoteButton(movie);
         setupPiles(movie.id);
         loadReviews(movie.id);
+        setupTrailerEasterEgg(movie);
 
+    }
+
+
+    /* ---------- EASTER EGG: CLICK THE POSTER THREE TIMES FOR THE TRAILER ---------- */
+
+    function setupTrailerEasterEgg(movie) {
+
+        const poster = document.querySelector(".movie-poster-wrap");
+        if (!poster) return;
+
+        let clicks = 0;
+        let timer = null;
+
+        // Count our own clicks so it also works with taps on a phone
+        // (the browser's own triple-click detection is mouse only).
+        poster.addEventListener("click", () => {
+            clicks++;
+            clearTimeout(timer);
+            timer = setTimeout(() => clicks = 0, 600);
+            if (clicks === 3) {
+                clicks = 0;
+                playTrailer(movie);
+            }
+        });
+
+        // Triple-clicking would otherwise highlight text around the poster.
+        poster.addEventListener("mousedown", e => { if (e.detail > 1) e.preventDefault(); });
+    }
+
+    async function playTrailer(movie) {
+
+        let dialog = document.getElementById("trailerDialog");
+        if (!dialog) {
+            dialog = document.createElement("dialog");
+            dialog.id = "trailerDialog";
+            dialog.className = "trailer-dialog";
+            dialog.innerHTML = `
+                <div class="trailer-head">
+                    <span class="trailer-label mono">Now showing</span>
+                    <span class="trailer-name" id="trailerName"></span>
+                    <button type="button" class="trailer-close" aria-label="Close trailer">×</button>
+                </div>
+                <div class="trailer-screen" id="trailerScreen"></div>`;
+            document.body.appendChild(dialog);
+
+            const close = () => dialog.close();
+            dialog.querySelector(".trailer-close").addEventListener("click", close);
+            dialog.addEventListener("click", e => { if (e.target === dialog) close(); });
+            // Stop the video when the dialog closes (Esc, ×, or clicking outside).
+            dialog.addEventListener("close", () => document.getElementById("trailerScreen").innerHTML = "");
+        }
+
+        const screen = document.getElementById("trailerScreen");
+        document.getElementById("trailerName").textContent = movie.title;
+        screen.innerHTML = `<p class="trailer-message mono">Threading the projector…</p>`;
+        dialog.showModal();
+
+        try {
+            const res = await fetch(`/api/movies/${movie.id}/trailer`);
+            if (res.status === 404) {
+                screen.innerHTML = `<p class="trailer-message">No trailer for this one on TMDB. Sorry!</p>`;
+                return;
+            }
+            if (!res.ok) throw new Error(`status ${res.status}`);
+            const t = await res.json();
+            if (!/^[A-Za-z0-9_-]{6,20}$/.test(t.key)) throw new Error("odd video id");
+
+            document.getElementById("trailerName").textContent = t.name;
+            screen.innerHTML = `
+                <iframe src="https://www.youtube-nocookie.com/embed/${t.key}?autoplay=1&rel=0"
+                        title="${escapeHtml(t.name)}"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                        allowfullscreen></iframe>`;
+        } catch (error) {
+            console.error("Trailer failed:", error);
+            screen.innerHTML = `<p class="trailer-message">Couldn't load the trailer right now. Try again in a bit.</p>`;
+        }
     }
 
 
