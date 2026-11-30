@@ -24,7 +24,7 @@ class UnifilmApplicationTests {
 
     @Test
     void pagesRender() throws Exception {
-        for (String page : new String[]{"/", "/login", "/signup", "/members", "/search?query=x", "/movie/27205"}) {
+        for (String page : new String[]{"/", "/login", "/signup", "/members", "/search?query=x", "/search?genre=53", "/movie/27205"}) {
             mvc.perform(get(page)).andExpect(status().isOk());
         }
     }

@@ -181,7 +181,9 @@
     function displayMovie(movie) {
 
         const poster = posterUrl(movie.poster_path, "w500");
-        const genres = (movie.genres || []).map(g => escapeHtml(g.name));
+        // Each genre links to a page of films in that genre.
+        const genres = (movie.genres || []).map(g =>
+            `<a href="/search?genre=${Number(g.id)}" title="More ${escapeHtml(g.name)} films">${escapeHtml(g.name)}</a>`);
         const runtime = movie.runtime
             ? `${Math.floor(movie.runtime / 60)}h ${String(movie.runtime % 60).padStart(2, "0")}m` : null;
 

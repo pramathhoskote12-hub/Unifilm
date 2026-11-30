@@ -73,6 +73,54 @@ public class TmdbService {
     }
 
 
+    /** Search with a page number (20 results per page). */
+    public String searchMovies(String query, Integer year, int page) {
+        UriComponentsBuilder uri = UriComponentsBuilder
+                .fromUriString(baseUrl + "/search/movie")
+                .queryParam("query", query)
+                .queryParam("language", "en-US")
+                .queryParam("include_adult", false)
+                .queryParam("page", page);
+        if (year != null) uri.queryParam("primary_release_year", year);
+        return get(uri, LIST_TTL_MS);
+    }
+
+
+    /** TMDB's list of movie genres (id + name). */
+    public String genres() {
+        return get(UriComponentsBuilder
+                .fromUriString(baseUrl + "/genre/movie/list")
+                .queryParam("language", "en-US"), DETAILS_TTL_MS);
+    }
+
+
+    /**
+     * Browse movies by filters. Any argument can be null.
+     * sort is one of TMDB's sort_by values; the controller only lets known ones through.
+     */
+    public String discover(Integer genre, Integer yearFrom, Integer yearTo, Double minRating, String sort, int page) {
+        UriComponentsBuilder uri = UriComponentsBuilder
+                .fromUriString(baseUrl + "/discover/movie")
+                .queryParam("language", "en-US")
+                .queryParam("include_adult", false)
+                .queryParam("sort_by", sort)
+                .queryParam("page", page);
+        if (genre != null) uri.queryParam("with_genres", genre);
+        if (yearFrom != null) uri.queryParam("primary_release_date.gte", yearFrom + "-01-01");
+        if (yearTo != null) uri.queryParam("primary_release_date.lte", yearTo + "-12-31");
+        if (minRating != null) uri.queryParam("vote_average.gte", minRating);
+        // Without this, "highest rated" is full of films with three votes, and
+        // "newest" is full of announced films nobody has seen yet.
+        int minVotes = sort.startsWith("vote_average") || minRating != null ? 200
+                : sort.startsWith("primary_release_date.desc") ? 10 : 0;
+        if (minVotes > 0) uri.queryParam("vote_count.gte", minVotes);
+        if (sort.startsWith("primary_release_date.desc") && yearTo == null) {
+            uri.queryParam("primary_release_date.lte", java.time.LocalDate.now().toString());
+        }
+        return get(uri, LIST_TTL_MS);
+    }
+
+
     /** Search limited to one release year (used when importing lists). */
     public String searchMovies(String query, int year) {
         return get(UriComponentsBuilder

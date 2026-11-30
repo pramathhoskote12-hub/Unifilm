@@ -44,6 +44,43 @@ public class HomeController {
         return tmdbService.searchMovies(query);
     }
 
+    private static final java.util.Set<String> SORTS = java.util.Set.of(
+            "popularity.desc", "vote_average.desc", "primary_release_date.desc",
+            "primary_release_date.asc", "title.asc");
+
+    @GetMapping("/api/movies/genres")
+    @ResponseBody
+    public String genres() {
+        return tmdbService.genres();
+    }
+
+    // Search with paging and an optional year (the other filters are applied in the browser).
+    @GetMapping("/api/movies/search/page")
+    @ResponseBody
+    public String searchPage(
+            @RequestParam String query,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "1") int page
+    ) {
+        return tmdbService.searchMovies(query, year, Math.max(1, Math.min(page, 50)));
+    }
+
+    // Browse by genre / years / rating, sorted. Used by genre links and the filters with no search text.
+    @GetMapping("/api/movies/discover")
+    @ResponseBody
+    public String discover(
+            @RequestParam(required = false) Integer genre,
+            @RequestParam(required = false) Integer yearFrom,
+            @RequestParam(required = false) Integer yearTo,
+            @RequestParam(required = false) Double minRating,
+            @RequestParam(defaultValue = "popularity.desc") String sort,
+            @RequestParam(defaultValue = "1") int page
+    ) {
+        if (!SORTS.contains(sort)) sort = "popularity.desc";
+        if (minRating != null && (minRating <= 0 || minRating > 10)) minRating = null;
+        return tmdbService.discover(genre, yearFrom, yearTo, minRating, sort, Math.max(1, Math.min(page, 50)));
+    }
+
     @GetMapping("/api/movies/trending")
     @ResponseBody
     public String trendingMovies() {

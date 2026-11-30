@@ -17,80 +17,69 @@
         <div class="search-input-wrapper">
             <label class="sr-only" for="searchBar">Search movies</label>
             <input class="search-bar" id="searchBar" type="search" autocomplete="off"
-                   enterkeyhint="search" placeholder="Search for another movie">
+                   enterkeyhint="search" placeholder="Search by title, or leave empty and use the filters">
             <button class="clear-search" id="clearSearch" type="button" aria-label="Clear search">×</button>
         </div>
         <div id="searchResults" class="search-results" aria-live="polite"></div>
     </div>
 
+    <!-- Filters -->
+    <form class="filters" id="filters" aria-label="Filter results">
+        <label class="filter">
+            <span>Genre</span>
+            <select name="genre" id="fGenre">
+                <option value="">Any genre</option>
+            </select>
+        </label>
+        <label class="filter">
+            <span>From</span>
+            <input name="from" id="fFrom" type="number" inputmode="numeric" min="1900" max="2100" placeholder="1900">
+        </label>
+        <label class="filter">
+            <span>To</span>
+            <input name="to" id="fTo" type="number" inputmode="numeric" min="1900" max="2100" placeholder="now">
+        </label>
+        <label class="filter">
+            <span>Rating</span>
+            <select name="rating" id="fRating">
+                <option value="">Any</option>
+                <option value="6">★ 6+</option>
+                <option value="7">★ 7+</option>
+                <option value="8">★ 8+</option>
+            </select>
+        </label>
+        <label class="filter">
+            <span>Sort by</span>
+            <select name="sort" id="fSort">
+                <option value="">Best match / popular</option>
+                <option value="vote_average.desc">Highest rated</option>
+                <option value="primary_release_date.desc">Newest first</option>
+                <option value="primary_release_date.asc">Oldest first</option>
+                <option value="title.asc">Title A–Z</option>
+            </select>
+        </label>
+        <button type="button" class="link-button filter-reset" id="fReset">Clear filters</button>
+    </form>
+
     <h1 class="search-page-title">
-        <span class="kicker">Results for</span>
+        <span class="kicker" id="searchKicker">Results for</span>
         <span id="searchTitle">…</span>
     </h1>
 
     <ol id="fullResults" class="full-results">
-        <li class="search-message">Loading results…</li>
+        <li class="search-message">Loading…</li>
     </ol>
+
+    <p class="load-more-row">
+        <button type="button" class="button" id="loadMore" hidden>Show more</button>
+    </p>
 
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 
 <script src="/js/common.js"></script>
-<script>
-    const query = (new URLSearchParams(window.location.search).get("query") || "").trim();
-
-    const input = document.getElementById("searchBar");
-    const list = document.getElementById("fullResults");
-
-    input.value = query;
-    document.getElementById("searchTitle").textContent = query ? `“${query}”` : "nothing yet";
-    if (query) document.title = `${query} · UniFilm search`;
-
-    // On this page, typing doesn't open a dropdown: press Enter to search again.
-    setupSearchBox({ showSuggestions: false });
-
-    async function loadResults() {
-
-        if (!query) {
-            list.innerHTML = `<li class="search-message">Type a movie name above and press Enter.</li>`;
-            return;
-        }
-
-        let movies;
-        try {
-            const res = await fetch(`/api/movies/search?query=${encodeURIComponent(query)}`);
-            if (!res.ok) throw new Error(`status ${res.status}`);
-            movies = (await res.json()).results || [];
-        } catch (error) {
-            console.error(error);
-            list.innerHTML = `<li class="search-message">Something went wrong while searching. Try again in a minute.</li>`;
-            return;
-        }
-
-        if (!movies.length) {
-            list.innerHTML = `<li class="search-message">No movies match that. Check the spelling, or try the original title.</li>`;
-            return;
-        }
-
-        list.innerHTML = movies.map(m => {
-            const img = posterUrl(m.poster_path, "w185");
-            return `
-                <li>
-                    <a class="result" href="/movie/${Number(m.id)}">
-                        ${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="no-poster">no poster</span>`}
-                        <span class="result-info">
-                            <span class="result-title">${escapeHtml(m.title)}</span>
-                            <span class="mono result-meta">${yearOf(m)} · ★ ${ratingOf(m)}</span>
-                            <span class="result-overview">${escapeHtml(m.overview || "No summary on TMDB yet.")}</span>
-                        </span>
-                    </a>
-                </li>`;
-        }).join("");
-    }
-
-    loadResults();
-</script>
+<script src="/js/search.js"></script>
 
 </body>
 </html>

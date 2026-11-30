@@ -25,7 +25,7 @@ function ratingOf(movie) {
 
 /* Live search box with a dropdown of the top 5 matches.
    Enter goes to the full results page. Used on the home and search pages. */
-function setupSearchBox({ showSuggestions = true } = {}) {
+function setupSearchBox({ showSuggestions = true, onEnter = null } = {}) {
 
     const input = document.getElementById("searchBar");
     const results = document.getElementById("searchResults");
@@ -105,7 +105,9 @@ function setupSearchBox({ showSuggestions = true } = {}) {
         if (e.key === "Escape") {
             hide();
         }
-        if (e.key === "Enter" && input.value.trim()) {
+        if (e.key === "Enter" && onEnter) {
+            onEnter(input.value.trim());
+        } else if (e.key === "Enter" && input.value.trim()) {
             window.location.href = `/search?query=${encodeURIComponent(input.value.trim())}`;
         }
     });
