@@ -468,7 +468,8 @@
         // Delete your own comment.
         document.querySelector(".chat-room-row").addEventListener("click", async e => {
             const btn = e.target.closest(".js-delete-comment");
-            if (!btn || !confirm("Delete this comment?")) return;
+            if (!btn) return;
+            if (!(await confirmDialog({ title: "Delete this comment?", message: "This can't be undone.", confirmLabel: "Delete" }))) return;
             const res = await postForm(`/api/comments/${btn.dataset.id}/delete`, {});
             if (res.ok) loadReviews(movieId);
         });

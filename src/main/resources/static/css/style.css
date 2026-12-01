@@ -1240,3 +1240,49 @@ img {
     color: var(--ink-soft);
     font-size: 15px;
 }
+
+
+/* ---------- CONFIRM / NOTICE DIALOG (confirmDialog in common.js) ---------- */
+
+.uf-dialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 0;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 8px 8px 0 var(--ink);
+}
+
+.uf-dialog::backdrop {
+    background: rgba(27, 25, 21, 0.55);
+}
+
+.uf-dialog-card {
+    margin: 0;
+    padding: 22px 24px 24px;
+}
+
+.uf-dialog-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1.05;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.uf-dialog-text {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+}
+
+.uf-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 2px dashed var(--ink);
+}
