@@ -75,6 +75,7 @@ Everything can be set with environment variables (they win over `secrets.propert
 | `DB_USERNAME` | Database user | `postgres` |
 | `DB_PASSWORD` | Database password | *(empty)* |
 | `TMDB_TOKEN` | TMDB API Read Access Token | *(empty, search won't work)* |
+| `MAL_CLIENT_ID` | MyAnimeList API Client ID (anime search on /anime) | *(empty, anime search is off)* |
 
 ## Deploying
 

@@ -29,15 +29,21 @@ public class ProfileController {
     private final UserRepository userRepository;
     private final MovieListRepository movieListRepository;
     private final RatingRepository ratingRepository;
+    private final FriendService friendService;
+    private final AnimeEntryRepository animeRepository;
 
     public ProfileController(
             UserRepository userRepository,
             MovieListRepository movieListRepository,
-            RatingRepository ratingRepository
+            RatingRepository ratingRepository,
+            FriendService friendService,
+            AnimeEntryRepository animeRepository
     ) {
         this.userRepository = userRepository;
         this.movieListRepository = movieListRepository;
         this.ratingRepository = ratingRepository;
+        this.friendService = friendService;
+        this.animeRepository = animeRepository;
     }
 
 
@@ -79,6 +85,13 @@ public class ProfileController {
         model.addAttribute("isOwner", isOwner);
         model.addAttribute("joined", user.getCreatedAt() == null ? "—" : user.getCreatedAt().format(JOINED));
         model.addAttribute("lastOnline", timeAgo(user.getLastActiveAt()));
+
+        // ---- friends ----
+        model.addAttribute("friendState", friendService.state(me, user));
+        model.addAttribute("profileFriends", friendService.friendsOf(user));
+
+        // ---- anime series (from MyAnimeList) ----
+        model.addAttribute("animeList", AnimeController.sorted(animeRepository.findByUserId(user.getId())));
 
         // ---- headline stats ----
         long completedMinutes = views.stream()

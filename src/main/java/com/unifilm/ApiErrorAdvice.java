@@ -30,4 +30,9 @@ public class ApiErrorAdvice {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(Map.of("error", "Could not reach the movie database. Try again in a minute."));
     }
+
+    @ExceptionHandler(MalService.MalException.class)
+    public ResponseEntity<Map<String, String>> malDown(MalService.MalException e) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", e.getMessage()));
+    }
 }

@@ -8,6 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/profile.css}">
+    <link rel="stylesheet" th:href="@{/css/social.css}">
 </head>
 
 <body>
@@ -33,6 +34,8 @@
         </div>
 
         <span class="owner-badge" th:if="${isOwner}">This is you</span>
+        <div class="friend-box" th:unless="${isOwner}"
+             th:attr="data-username=${profileUser.username},data-state=${currentUser == null ? 'guest' : friendState}"></div>
     </section>
 
 
@@ -43,7 +46,17 @@
         <span><b th:text="${hoursWatched}">0</b> hours watched</span>
         <span>mean score <b th:text="${meanScore}">—</b></span>
         <span><b th:text="${favorites.size()}">0</b> favourites</span>
+        <span><b th:text="${animeList.size()}">0</b> anime</span>
+        <span><b th:text="${profileFriends.size()}">0</b> friends</span>
     </p>
+
+    <!-- ===== FRIENDS ===== -->
+    <div class="friend-strip" th:if="${!profileFriends.isEmpty()}">
+        <span class="friend-strip-label mono">Friends</span>
+        <a th:each="f : ${profileFriends}" class="mini-avatar" th:href="@{/u/{n}(n=${f.username})}"
+           th:title="${f.username}" th:style="'--hue:' + ${f.avatarHue}" th:text="${f.initials}">AB</a>
+        <a th:if="${isOwner}" class="panel-hint" href="/friends">manage →</a>
+    </div>
 
 
     <div class="profile-grid">
@@ -183,6 +196,31 @@
     </section>
 
 
+    <!-- ===== ANIME (MyAnimeList) ===== -->
+    <section class="panel" id="anime">
+        <div class="panel-head">
+            <h2 class="panel-title">Anime <span class="panel-hint" th:text="'· ' + ${animeList.size()}">· 0</span></h2>
+            <a th:if="${isOwner}" class="panel-hint" href="/anime">add or edit anime →</a>
+        </div>
+        <p class="panel-empty" th:if="${animeList.isEmpty() and isOwner}">No anime yet. <a href="/anime">Search MyAnimeList</a> to add series.</p>
+        <p class="panel-empty" th:if="${animeList.isEmpty() and !isOwner}">No anime yet.</p>
+        <div class="anime-shelf" th:if="${!animeList.isEmpty()}">
+            <a class="shelf-item" th:each="a : ${animeList}" th:href="${a.malUrl}" target="_blank" rel="noopener"
+               th:title="${a.title}">
+                <span class="fp-poster">
+                    <img th:if="${a.imageUrl}" th:src="${a.imageUrl}" th:alt="${a.title}" loading="lazy">
+                    <span class="fav-fallback" th:unless="${a.imageUrl}" th:text="${a.title}">Title</span>
+                </span>
+                <span class="fp-title"><span th:if="${a.favorite}">♥ </span><span th:text="${a.title}">Title</span></span>
+                <span class="fp-meta">
+                    <span th:class="'pill ' + ${a.status.cssClass}" th:text="${a.status.label}">Status</span>
+                    <span class="upd-score mono" th:if="${a.score}"><span th:text="${a.score}">8</span>/10</span>
+                </span>
+            </a>
+        </div>
+    </section>
+
+
     <!-- ===== THE LIST ===== -->
     <section class="panel list-panel" id="list">
         <div class="list-tabs" role="tablist">
@@ -253,6 +291,8 @@
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/friends.js}"></script>
 <script>
     // Tabs: show one status group, or all of them.
     document.querySelectorAll(".list-tabs .tab").forEach(tab => {

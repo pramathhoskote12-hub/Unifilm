@@ -27,6 +27,8 @@
                 th:title="${currentUser.username}"
                 aria-controls="sideDrawer" aria-expanded="false" aria-label="Open your menu"
                 th:text="${currentUser.initials}">AB</button>
+        <span th:if="${currentUser != null and pendingFriendRequests > 0}" class="nav-badge"
+              th:text="${pendingFriendRequests}" th:title="${pendingFriendRequests} + ' friend request(s)'">1</span>
 
     </nav>
 
@@ -53,6 +55,9 @@
             <a href="/#monthly-pick">Monthly pick</a>
             <a th:href="@{/u/{u}(u=${currentUser.username})} + '#list'">My list</a>
             <a th:href="@{/u/{u}(u=${currentUser.username})} + '#reviews'">My reviews</a>
+            <a href="/friends">Friends
+                <span th:if="${pendingFriendRequests > 0}" class="drawer-badge" th:text="${pendingFriendRequests}">1</span></a>
+            <a href="/anime">Anime</a>
             <a href="/import">Import from Letterboxd / MAL</a>
             <a href="/members">Members</a>
 

@@ -1,0 +1,386 @@
+/* =========================================================
+   Friends (/friends, profile friend button) and Anime (/anime)
+   Builds on style.css + profile.css.
+   ========================================================= */
+
+.social-page .panel,
+.profile #anime {
+    margin-top: 28px;
+}
+
+.small {
+    font-size: 13px;
+}
+
+.notice {
+    margin: 0 0 20px;
+    padding: 12px 16px;
+    border: var(--border);
+    border-left-width: 6px;
+    border-left-color: var(--mustard);
+    background: var(--card);
+}
+
+
+/* ---------- PROFILE: friend button + friend strip ---------- */
+
+.friend-box {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    align-self: center;
+}
+
+.friend-box:empty {
+    display: none;
+}
+
+.friend-note {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.friends-yes {
+    color: var(--completed);
+}
+
+.friend-error {
+    flex-basis: 100%;
+    color: var(--red);
+    font-size: 13px;
+}
+
+.friend-error:empty {
+    display: none;
+}
+
+.friend-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: -6px 0 24px;
+}
+
+.friend-strip-label {
+    margin-right: 4px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+}
+
+.mini-avatar {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: hsl(var(--hue), 45%, 72%);
+    color: var(--ink);
+    font: 700 12px var(--text);
+    text-decoration: none;
+}
+
+.mini-avatar:hover {
+    box-shadow: 2px 2px 0 var(--ink);
+    color: var(--ink);
+}
+
+
+/* ---------- FRIENDS PAGE ---------- */
+
+.add-friend {
+    max-width: 560px;
+    padding: 18px 20px;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+
+.add-friend label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.add-friend-row {
+    display: flex;
+    gap: 10px;
+}
+
+.add-friend input,
+.anime-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--paper);
+    font: 16px var(--text);
+    color: var(--ink);
+}
+
+.add-friend .muted {
+    margin: 10px 0 0;
+}
+
+.add-friend-note {
+    margin: 6px 0 0;
+    font-weight: 600;
+}
+
+.add-friend-note:empty {
+    display: none;
+}
+
+.people-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.people-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    padding: 12px 0;
+    border-top: 1px dashed var(--ink-faint);
+}
+
+.people-list li:first-child {
+    border-top: none;
+}
+
+.person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 180px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.person:hover .person-name {
+    color: var(--red);
+}
+
+.person-avatar {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: hsl(var(--hue), 45%, 72%);
+    font-weight: 700;
+}
+
+.person-name {
+    display: block;
+    font-weight: 700;
+    font-size: 17px;
+}
+
+.person-sub {
+    display: block;
+    font-size: 13px;
+    color: var(--ink-faint);
+}
+
+.person-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.taste {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.taste-track {
+    width: 110px;
+    height: 10px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+}
+
+.taste-fill {
+    display: block;
+    height: 100%;
+    background: var(--completed);
+}
+
+
+/* ---------- PICK GRIDS (friends page + anime shelf on profiles) ---------- */
+
+.fp-grid,
+.anime-shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 22px 18px;
+}
+
+.fp-card,
+.shelf-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--ink);
+    text-decoration: none;
+    min-width: 0;
+}
+
+.fp-poster img,
+.fp-poster .fav-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+    background: var(--paper-dark);
+    padding: 0;
+    text-align: center;
+    font-size: 13px;
+}
+
+.fp-card:hover img,
+.shelf-item:hover img {
+    box-shadow: 4px 4px 0 var(--ink);
+}
+
+.fp-title {
+    margin-top: 6px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.fp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-faint);
+}
+
+.fp-why {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--red);
+}
+
+
+/* ---------- ANIME PAGE ---------- */
+
+.anime-search {
+    display: flex;
+    gap: 10px;
+    max-width: 640px;
+}
+
+.anime-message {
+    min-height: 1.4em;
+    margin: 12px 0;
+}
+
+.anime-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+}
+
+.anime-card {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 14px;
+    padding: 12px;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+}
+
+.anime-cover img {
+    display: block;
+    width: 96px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+}
+
+.anime-body {
+    min-width: 0;
+}
+
+.anime-title {
+    margin: 0;
+    font: 700 17px/1.25 var(--text);
+    overflow-wrap: anywhere;
+}
+
+.anime-alt,
+.anime-meta,
+.anime-genres {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+}
+
+.anime-meta {
+    font-size: 12px;
+}
+
+.anime-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.anime-add .button {
+    padding: 6px 12px;
+    font-size: 14px;
+}
+
+.anime-error {
+    margin: 6px 0 0;
+    color: var(--red);
+    font-size: 13px;
+}
+
+.anime-error:empty {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .add-friend-row,
+    .anime-search {
+        flex-direction: column;
+    }
+
+    .person-actions {
+        margin-left: 0;
+    }
+
+    .friend-box {
+        margin-left: 0;
+    }
+
+    .fp-grid,
+    .anime-shelf {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    }
+}

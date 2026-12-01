@@ -13,9 +13,17 @@ public class CurrentUserAdvice {
     public static final String SESSION_USER_ID = "userId";
 
     private final UserRepository userRepository;
+    private final FriendService friendService;
 
-    public CurrentUserAdvice(UserRepository userRepository) {
+    public CurrentUserAdvice(UserRepository userRepository, FriendService friendService) {
         this.userRepository = userRepository;
+        this.friendService = friendService;
+    }
+
+    /** Friend requests waiting for an answer, for the badge in the menu. */
+    @ModelAttribute("pendingFriendRequests")
+    public long pendingFriendRequests(HttpSession session) {
+        return friendService.incomingCount(findCurrentUser(session, userRepository));
     }
 
     @ModelAttribute("currentUser")
