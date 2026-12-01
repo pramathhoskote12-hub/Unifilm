@@ -176,7 +176,7 @@ document.querySelectorAll(".js-anime-remove").forEach(btn =>
     btn.addEventListener("click", async () => {
         const row = btn.closest("tr");
         const title = row.querySelector(".row-title").textContent;
-        if (!confirm(`Remove ${title} from your anime list?`)) return;
+        if (!(await confirmDialog({ title: `Remove ${title}?`, message: "It comes off your anime list, along with your score.", confirmLabel: "Remove" }))) return;
         const res = await fetch("/api/anime/remove", {
             method: "POST",
             body: new URLSearchParams({ malId: row.dataset.mal })

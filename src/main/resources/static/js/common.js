@@ -141,3 +141,43 @@ async function voteForMonthlyPick(movie) {
     }
     return res.ok;
 }
+
+
+/* In-site replacement for the browser's confirm() and alert(), styled like the
+   rest of UniFilm. Both return a Promise:
+     if (await confirmDialog({ title: "Unfriend priya?", confirmLabel: "Unfriend" })) { ... }
+     await noticeDialog("That didn't work.");
+   Escape or clicking outside the card counts as "Cancel". */
+function confirmDialog({ title, message = "", confirmLabel = "OK", cancelLabel = "Cancel", danger = true } = {}) {
+    return new Promise(resolve => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "uf-dialog";
+        dialog.setAttribute("aria-labelledby", "ufDialogTitle");
+        dialog.innerHTML = `
+            <form method="dialog" class="uf-dialog-card">
+                <h2 class="uf-dialog-title" id="ufDialogTitle">${escapeHtml(title)}</h2>
+                ${message ? `<p class="uf-dialog-text">${escapeHtml(message)}</p>` : ""}
+                <div class="uf-dialog-actions">
+                    ${cancelLabel ? `<button type="submit" value="cancel" class="button">${escapeHtml(cancelLabel)}</button>` : ""}
+                    <button type="submit" value="ok" class="button ${danger ? "primary" : ""}">${escapeHtml(confirmLabel)}</button>
+                </div>
+            </form>`;
+        document.body.appendChild(dialog);
+
+        dialog.addEventListener("click", e => {
+            if (e.target === dialog) dialog.close("cancel");   // click on the dimmed backdrop
+        });
+        dialog.addEventListener("close", () => {
+            resolve(dialog.returnValue === "ok");
+            dialog.remove();
+        });
+
+        dialog.showModal();
+        // Focus the safe choice first, so a stray Enter never confirms by accident.
+        dialog.querySelector('button[value="cancel"]')?.focus();
+    });
+}
+
+function noticeDialog(message, title = "Hmm.") {
+    return confirmDialog({ title, message, confirmLabel: "OK", cancelLabel: null, danger: false });
+}

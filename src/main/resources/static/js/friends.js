@@ -17,6 +17,14 @@ async function friendAction(action, username) {
     return data.state;
 }
 
+function confirmUnfriend(name) {
+    return confirmDialog({
+        title: `Unfriend ${name}?`,
+        message: "Their picks will stop showing up for you. You can send a new request any time.",
+        confirmLabel: "Unfriend"
+    });
+}
+
 function drawFriendBox(box) {
     const state = box.dataset.state;
     const name = escapeHtml(box.dataset.username);
@@ -40,7 +48,7 @@ document.querySelectorAll(".friend-box").forEach(box => {
         const btn = event.target.closest("[data-act]");
         if (!btn) return;
         const act = btn.dataset.act;
-        if (act === "remove" && !confirm(`Unfriend ${box.dataset.username}?`)) return;
+        if (act === "remove" && !(await confirmUnfriend(box.dataset.username))) return;
         btn.disabled = true;
         try {
             const state = await friendAction(act, box.dataset.username);
@@ -58,13 +66,13 @@ document.querySelectorAll(".friend-box").forEach(box => {
 document.querySelectorAll("[data-friend-action]").forEach(btn => {
     btn.addEventListener("click", async () => {
         const act = btn.dataset.friendAction;
-        if (act === "remove" && !confirm(`Unfriend ${btn.dataset.username}?`)) return;
+        if (act === "remove" && !(await confirmUnfriend(btn.dataset.username))) return;
         btn.disabled = true;
         try {
             if (await friendAction(act, btn.dataset.username)) location.reload();
         } catch (e) {
             btn.disabled = false;
-            alert(e.message);
+            noticeDialog(e.message);
         }
     });
 });
