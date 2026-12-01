@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<link rel="stylesheet" th:href="@{/css/nav.css}">
+<header class="top-bar">
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
+</header>
+
+<main class="auth-page" id="main">
+
+    <form class="auth-card" action="/login" method="post">
+
+        <p class="kicker">Members</p>
+        <h1 class="auth-title">Log in</h1>
+        <p class="auth-subtitle">Your list, your reviews and your vote are waiting.</p>
+
+        <div class="auth-error" th:if="${error}" th:text="${error}">Error</div>
+
+        <label class="auth-label" for="login">Username or email</label>
+        <input class="auth-input" id="login" name="login" type="text"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               required th:value="${login}">
+
+        <label class="auth-label" for="password">Password</label>
+        <input class="auth-input" id="password" name="password" type="password"
+               autocomplete="current-password" required>
+
+        <button class="auth-submit" type="submit">Log in</button>
+
+        <p class="auth-switch">Not a member yet? <a href="/signup">Join the club</a>, it's free.</p>
+
+    </form>
+
+</main>
+
+</body>
+</html>

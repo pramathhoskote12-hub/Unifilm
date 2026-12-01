@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Shared top bar + profile sidebar. Used with:
+     <header th:replace="~{fragments/topbar :: topbar}"></header> -->
+
+<th:block th:fragment="topbar">
+
+<link rel="stylesheet" th:href="@{/css/nav.css}">
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="top-bar">
+
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
+
+    <nav class="auth-nav">
+
+        <th:block th:if="${currentUser == null}">
+            <a href="/login" class="auth-link">Log in</a>
+            <a href="/signup" class="auth-link auth-link-primary">Join the club</a>
+        </th:block>
+
+        <button th:if="${currentUser != null}" type="button" class="nav-avatar" id="navAvatar"
+                th:style="'--hue:' + ${currentUser.avatarHue}"
+                th:title="${currentUser.username}"
+                aria-controls="sideDrawer" aria-expanded="false" aria-label="Open your menu"
+                th:text="${currentUser.initials}">AB</button>
+        <span th:if="${currentUser != null and pendingFriendRequests > 0}" class="nav-badge"
+              th:text="${pendingFriendRequests}" th:title="${pendingFriendRequests} + ' friend request(s)'">1</span>
+
+    </nav>
+
+</header>
+
+
+<th:block th:if="${currentUser != null}">
+
+    <div class="drawer-scrim" id="drawerScrim" hidden></div>
+
+    <aside class="side-drawer" id="sideDrawer" aria-label="Your menu" aria-hidden="true" inert>
+
+        <div class="drawer-head" th:style="'--hue:' + ${currentUser.avatarHue}">
+            <span class="drawer-avatar" th:text="${currentUser.initials}">AB</span>
+            <div class="drawer-who">
+                <span class="drawer-name" th:text="${currentUser.username}">username</span>
+                <a class="drawer-view" th:href="@{/u/{u}(u=${currentUser.username})}">View your profile</a>
+            </div>
+            <button type="button" class="drawer-close" id="drawerClose" aria-label="Close menu">×</button>
+        </div>
+
+        <nav class="drawer-nav">
+            <a href="/">Home</a>
+            <a href="/#monthly-pick">Monthly pick</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#list'">My list</a>
+            <a th:href="@{/u/{u}(u=${currentUser.username})} + '#reviews'">My reviews</a>
+            <a href="/friends">Friends
+                <span th:if="${pendingFriendRequests > 0}" class="drawer-badge" th:text="${pendingFriendRequests}">1</span></a>
+            <a href="/anime">Anime</a>
+            <a href="/import">Import from Letterboxd / MAL</a>
+            <a href="/members">Members</a>
+
+            <form action="/logout" method="post" class="drawer-logout">
+                <button type="submit">Log out</button>
+            </form>
+        </nav>
+
+    </aside>
+
+    <script th:src="@{/js/nav.js}" defer></script>
+
+</th:block>
+
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bring your list · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/import.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/topbar :: topbar}"></header>
+
+<main class="page import-page" id="main">
+
+    <p class="kicker">Already keep a list somewhere?</p>
+    <h1 class="import-title">Bring your list</h1>
+    <p class="intro-text">
+        Pull in what you've logged on Letterboxd or MyAnimeList. We look each title up on TMDB
+        and add it to your UniFilm list with your status, score and review. Anything already on
+        your list is left alone, so it's safe to run more than once.
+    </p>
+
+    <div class="import-grid">
+
+        <!-- ===== LETTERBOXD ===== -->
+        <section class="source" aria-labelledby="lbTitle">
+            <header class="source-head lb">
+                <h2 id="lbTitle">Letterboxd</h2>
+                <span class="mono">films · ratings · reviews · watchlist</span>
+            </header>
+
+            <form class="source-part" id="lbFileForm">
+                <h3>Your whole history <span class="tag">best</span></h3>
+                <ol class="steps">
+                    <li>On Letterboxd go to <b>Settings → Data</b> and press <b>Export your data</b>.</li>
+                    <li>It downloads a <span class="mono">.zip</span> file. Don't unzip it.</li>
+                    <li>Pick that file here.</li>
+                </ol>
+                <label class="file-pick">
+                    <input type="file" name="file" accept=".zip,.csv" required>
+                    <span class="file-name">Choose the .zip…</span>
+                </label>
+                <button class="button primary" type="submit">Import from the file</button>
+            </form>
+
+            <form class="source-part" id="lbUserForm">
+                <h3>Just your recent diary</h3>
+                <p class="part-note">Uses your public RSS feed, so only the last 50 or so diary entries come through.</p>
+                <div class="inline-field">
+                    <label class="sr-only" for="lbUser">Letterboxd username</label>
+                    <span class="prefix mono">letterboxd.com/</span>
+                    <input id="lbUser" name="username" type="text" placeholder="username"
+                           autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <button class="button" type="submit">Import recent diary</button>
+            </form>
+        </section>
+
+
+        <!-- ===== MYANIMELIST ===== -->
+        <section class="source" aria-labelledby="malTitle">
+            <header class="source-head mal">
+                <h2 id="malTitle">MyAnimeList</h2>
+                <span class="mono">anime movies · status · score</span>
+            </header>
+
+            <form class="source-part" id="malUserForm">
+                <h3>Public list by username <span class="tag">quick</span></h3>
+                <p class="part-note">Works if your anime list is public.</p>
+                <div class="inline-field">
+                    <label class="sr-only" for="malUser">MyAnimeList username</label>
+                    <span class="prefix mono">myanimelist.net/profile/</span>
+                    <input id="malUser" name="username" type="text" placeholder="username"
+                           autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <button class="button primary" type="submit">Import my list</button>
+            </form>
+
+            <form class="source-part" id="malFileForm">
+                <h3>Private list? Use the export</h3>
+                <ol class="steps">
+                    <li>On MyAnimeList open <b>Profile → Export</b> (or <span class="mono">myanimelist.net/panel.php?go=export</span>).</li>
+                    <li>Choose <b>Anime List</b> and export. You get a <span class="mono">.xml.gz</span> file.</li>
+                    <li>Pick that file here.</li>
+                </ol>
+                <label class="file-pick">
+                    <input type="file" name="file" accept=".gz,.xml" required>
+                    <span class="file-name">Choose the .xml.gz…</span>
+                </label>
+                <button class="button" type="submit">Import from the file</button>
+            </form>
+
+            <p class="source-footnote">
+                UniFilm tracks movies, so only anime <b>movies</b> are brought over.
+                TV series, OVAs and specials are counted and skipped.
+            </p>
+        </section>
+
+    </div>
+
+
+    <!-- ===== PROGRESS / RESULT ===== -->
+    <section class="import-result" id="result" hidden aria-live="polite">
+        <h2 class="section-title" id="resultTitle">Importing…</h2>
+        <div class="meter"><span id="meterFill"></span></div>
+        <p class="mono result-count" id="resultCount"></p>
+        <ul class="result-facts" id="resultFacts"></ul>
+        <details class="not-found" id="notFoundBox" hidden>
+            <summary id="notFoundSummary">Titles we couldn't match</summary>
+            <p class="part-note">You can add these by hand: search for them and press "Add to my list".</p>
+            <ul id="notFoundList"></ul>
+        </details>
+        <p class="result-actions" id="resultActions" hidden>
+            <a class="button primary" id="profileLink" href="/profile">See your list</a>
+        </p>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/import.js}"></script>
+
+</body>
+</html>

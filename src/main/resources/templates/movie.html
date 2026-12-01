@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
 
@@ -8,10 +8,14 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>UniFilm - Movie</title>
+    <title>Movie · UniFilm</title>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
     <link rel="stylesheet"
-          href="/css/style.css">
+          th:href="@{/css/style.css}">
+
+    <link rel="stylesheet" th:href="@{/css/list-dialog.css}">
 
 </head>
 
@@ -21,24 +25,18 @@
 
 <!-- TOP BAR -->
 
-<header class="top-bar">
-
-    <a href="/" class="logo">
-        UniFilm
-    </a>
-
-</header>
+<header th:replace="~{fragments/topbar :: topbar}"></header>
 
 
 
 <!-- MOVIE DETAILS -->
 
-<main class="movie-page">
+<main class="page movie-page" id="main">
 
     <div id="movieDetails">
 
         <p class="loading">
-            Loading movie...
+            Loading…
         </p>
 
     </div>
@@ -46,6 +44,93 @@
 </main>
 
 
+
+<!-- ADD TO MY LIST DIALOG -->
+
+<dialog class="list-dialog" id="listDialog" aria-labelledby="dialogTitle">
+
+    <form method="dialog" class="ld-form" id="listForm">
+
+        <header class="ld-head">
+            <img class="ld-poster" id="dialogPoster" alt="">
+            <div>
+                <p class="ld-kicker" id="dialogKicker">Add to my list</p>
+                <h2 class="ld-title" id="dialogTitle">Movie</h2>
+            </div>
+            <button type="button" class="ld-close" id="dialogClose" aria-label="Close">×</button>
+        </header>
+
+        <fieldset class="ld-group">
+            <legend>Status</legend>
+            <div class="ld-chips" id="statusChips">
+                <label class="chip watching"><input type="radio" name="status" value="WATCHING"><span>Watching</span></label>
+                <label class="chip completed"><input type="radio" name="status" value="COMPLETED" checked><span>Watched</span></label>
+                <label class="chip on-hold"><input type="radio" name="status" value="ON_HOLD"><span>On Hold</span></label>
+                <label class="chip dropped"><input type="radio" name="status" value="DROPPED"><span>Dropped</span></label>
+                <label class="chip plan"><input type="radio" name="status" value="PLAN_TO_WATCH"><span>Plan to Watch</span></label>
+            </div>
+        </fieldset>
+
+        <div id="reviewPart">
+
+            <fieldset class="ld-group">
+                <legend>How would you rate it? <span class="ld-score-label" id="scoreLabel">Not rated</span></legend>
+                <div class="ld-scale" id="scoreScale">
+                    <button type="button" data-score="1">1</button>
+                    <button type="button" data-score="2">2</button>
+                    <button type="button" data-score="3">3</button>
+                    <button type="button" data-score="4">4</button>
+                    <button type="button" data-score="5">5</button>
+                    <button type="button" data-score="6">6</button>
+                    <button type="button" data-score="7">7</button>
+                    <button type="button" data-score="8">8</button>
+                    <button type="button" data-score="9">9</button>
+                    <button type="button" data-score="10">10</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="ld-group">
+                <legend>How was the movie?</legend>
+                <div class="ld-verdicts" id="verdictChips">
+                    <label class="verdict disliked"><input type="radio" name="verdict" value="DISLIKED"><span>Didn't like it</span></label>
+                    <label class="verdict mixed"><input type="radio" name="verdict" value="MIXED"><span>Mixed</span></label>
+                    <label class="verdict liked"><input type="radio" name="verdict" value="LIKED"><span>Liked it</span></label>
+                </div>
+                <p class="ld-hint">Your review shows up in this section on the movie page.</p>
+            </fieldset>
+
+            <fieldset class="ld-group">
+                <legend>Your thoughts <span class="ld-optional">optional</span></legend>
+                <textarea id="reviewText" maxlength="1000" rows="4"
+                          placeholder="What did you think? No spoilers please!"></textarea>
+                <span class="ld-counter"><span id="reviewCount">0</span>/1000</span>
+            </fieldset>
+
+        </div>
+
+        <p class="ld-plan-note" id="planNote" hidden>You can rate and review it once you've watched it.</p>
+
+        <p class="ld-error" id="dialogError" hidden></p>
+
+        <footer class="ld-actions">
+            <button type="button" class="ld-remove" id="dialogRemove" hidden>Remove from list</button>
+            <span class="ld-spacer"></span>
+            <button type="button" class="ld-cancel" id="dialogCancel">Cancel</button>
+            <button type="submit" class="ld-save" id="dialogSave">Add to my list</button>
+        </footer>
+
+    </form>
+
+</dialog>
+
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script th:src="@{/js/common.js}"></script>
+
+<script th:inline="javascript">
+    const LOGGED_IN = /*[[${currentUser != null}]]*/ false;
+</script>
 
 <script>
 
@@ -55,367 +140,561 @@
 
     async function loadMovie() {
 
-        const movieDetails =
-            document.getElementById("movieDetails");
+        const box = document.getElementById("movieDetails");
 
+        let status = 0;
 
-        try {
-
-            const response =
-                await fetch(
-                    `/api/movies/${movieId}`
-                );
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Could not load movie"
-                );
-
+        // If the movie database hiccups, quietly try again a couple of times.
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                const res = await fetch(`/api/movies/${encodeURIComponent(movieId)}`);
+                status = res.status;
+                if (res.ok) {
+                    displayMovie(await res.json());
+                    return;
+                }
+                if (status === 404 || status === 400) break;   // no such movie, retrying won't help
+            } catch (error) {
+                console.error(error);
             }
-
-
-            const movie =
-                await response.json();
-
-
-            displayMovie(movie);
-
-
-        } catch (error) {
-
-            console.error(error);
-
-
-            movieDetails.innerHTML = `
-
-                <div class="movie-error">
-
-                    <h2>
-                        Something went wrong
-                    </h2>
-
-                    <p>
-                        We couldn't load this movie.
-                    </p>
-
-                    <button
-                        onclick="history.back()">
-                        Go Back
-                    </button>
-
-                </div>
-
-            `;
-
+            await new Promise(r => setTimeout(r, 800 * attempt));
         }
 
-    }
+        box.innerHTML = (status === 404 || status === 400) ? `
+            <div class="movie-error">
+                <h1>Couldn't find that one.</h1>
+                <p>There's no movie with this address on TMDB.</p>
+                <a class="button" href="/">Back to the home page</a>
+            </div>` : `
+            <div class="movie-error">
+                <h1>The projector jammed.</h1>
+                <p>The movie database didn't answer this time. It usually works on the next try.</p>
+                <div class="movie-actions">
+                    <button class="button primary" type="button" onclick="location.reload()">Try again</button>
+                    <a class="button" href="/">Back to the home page</a>
+                </div>
+            </div>`;
 
+    }
 
 
     function displayMovie(movie) {
 
-        const poster =
-            movie.poster_path
-                ? `https://image.tmdb.org/t/p/w780${movie.poster_path}`
-                : null;
+        const poster = posterUrl(movie.poster_path, "w500");
+        // Each genre links to a page of films in that genre.
+        const genres = (movie.genres || []).map(g =>
+            `<a href="/search?genre=${Number(g.id)}" title="More ${escapeHtml(g.name)} films">${escapeHtml(g.name)}</a>`);
+        const runtime = movie.runtime
+            ? `${Math.floor(movie.runtime / 60)}h ${String(movie.runtime % 60).padStart(2, "0")}m` : null;
 
+        document.title = `${movie.title} (${yearOf(movie)}) · UniFilm`;
 
-        const genres =
-            movie.genres
-                ? movie.genres
-                    .map(genre => genre.name)
-                    .join(" • ")
-                : "Unknown";
+        document.getElementById("movieDetails").innerHTML = `
 
+            <article class="movie-sheet">
 
-        const year =
-            movie.release_date
-                ? movie.release_date.substring(0, 4)
-                : "Unknown";
-
-
-        document.getElementById(
-            "movieDetails"
-        ).innerHTML = `
-
-            <div class="movie-details-card">
-
-
-                ${
-                    poster
-                        ? `
-                            <img
-                                class="movie-details-poster"
-                                src="${poster}"
-                                alt="${movie.title}">
-                          `
-                        : `
-                            <div class="movie-details-no-poster">
-                                No Poster
-                            </div>
-                          `
-                }
-
+                <div class="movie-poster-wrap">
+                    ${poster
+                        ? `<img class="movie-details-poster" src="${poster}" alt="Poster for ${escapeHtml(movie.title)}">`
+                        : `<div class="no-poster big">${escapeHtml(movie.title)}</div>`}
+                </div>
 
                 <div class="movie-details-info">
 
-                    <h1>
-                        ${movie.title}
-                    </h1>
+                    <h1 class="movie-title">${escapeHtml(movie.title)}</h1>
+                    ${movie.tagline ? `<p class="movie-tagline">${escapeHtml(movie.tagline)}</p>` : ""}
 
+                    <dl class="movie-facts mono">
+                        <div><dt>Year</dt><dd>${yearOf(movie)}</dd></div>
+                        ${runtime ? `<div><dt>Runtime</dt><dd>${runtime}</dd></div>` : ""}
+                        <div><dt>TMDB</dt><dd>★ ${ratingOf(movie)}</dd></div>
+                    </dl>
 
-                    <div class="movie-meta">
+                    ${genres.length ? `<ul class="movie-genres">${genres.map(g => `<li>${g}</li>`).join("")}</ul>` : ""}
 
-                        <span>
-                            ${year}
-                        </span>
+                    <p class="movie-overview">${escapeHtml(movie.overview || "TMDB doesn't have a summary for this one yet.")}</p>
 
-                        <span>
-                            ⭐ ${
-                                movie.vote_average
-                                    ? movie.vote_average.toFixed(1)
-                                    : "N/A"
-                            }
-                        </span>
-
+                    <div class="movie-actions">
+                        <button class="button primary" id="addListButton" type="button">+ Add to my list</button>
+                        <button class="button" id="voteButton" type="button">Vote for monthly pick</button>
                     </div>
-
-
-                    <p class="movie-genres">
-                        ${genres}
-                    </p>
-
-
-                    <p class="movie-overview">
-
-                        ${
-                            movie.overview
-                                || "No overview available."
-                        }
-
-                    </p>
-
-
-                    <button
-                        class="add-list-button"
-                        id="addListButton">
-
-                        + Add to My List
-
-                    </button>
+                    <p class="movie-action-note" id="voteNote"></p>
 
                 </div>
 
-            </div>
+            </article>
 
 
+            <section class="discussion" aria-labelledby="discussTitle">
 
-            <!-- CHAT ROOMS -->
-
-            <section class="movie-chat-section">
-
-                <h2>
-                    Discuss this movie
-                </h2>
-
+                <div class="section-head">
+                    <h2 class="section-title" id="discussTitle">What members thought</h2>
+                    <span class="section-note">pick the pile that matches how you felt, and say why</span>
+                </div>
 
                 <div class="chat-room-row">
-
-
-                    <div class="chat-room liked-room">
-
-                        <h3>
-                            💚 Liked it
-                        </h3>
-
-                        <p>
-                            Talk with people who liked
-                            this movie.
-                        </p>
-
-                        <button>
-                            Enter Room
-                        </button>
-
-                    </div>
-
-
-                    <div class="chat-room mixed-room">
-
-                        <h3>
-                            🤷 Mixed
-                        </h3>
-
-                        <p>
-                            Talk with people who were
-                            somewhere in the middle.
-                        </p>
-
-                        <button>
-                            Enter Room
-                        </button>
-
-                    </div>
-
-
-                    <div class="chat-room disliked-room">
-
-                        <h3>
-                            👎 Didn't like it
-                        </h3>
-
-                        <p>
-                            Talk with people who didn't
-                            like this movie.
-                        </p>
-
-                        <button>
-                            Enter Room
-                        </button>
-
-                    </div>
-
-
+                    ${pile("LIKED", "Liked it", "liked")}
+                    ${pile("MIXED", "Mixed", "mixed")}
+                    ${pile("DISLIKED", "Didn't like it", "disliked")}
                 </div>
 
             </section>
-
         `;
 
-             setupMyListButton(movie);
+        setupMyListButton(movie);
+        setupVoteButton(movie);
+        setupPiles(movie.id);
+        loadReviews(movie.id);
+        setupTrailerEasterEgg(movie);
 
     }
 
 
-        async function setupMyListButton(movie) {
+    /* ---------- EASTER EGG: CLICK THE POSTER THREE TIMES FOR THE TRAILER ---------- */
 
-        const button =
-            document.getElementById("addListButton");
+    function setupTrailerEasterEgg(movie) {
 
+        const poster = document.querySelector(".movie-poster-wrap");
+        if (!poster) return;
 
-        if (!button) {
-            return;
+        let clicks = 0;
+        let timer = null;
+
+        // Count our own clicks so it also works with taps on a phone
+        // (the browser's own triple-click detection is mouse only).
+        poster.addEventListener("click", () => {
+            clicks++;
+            clearTimeout(timer);
+            timer = setTimeout(() => clicks = 0, 600);
+            if (clicks === 3) {
+                clicks = 0;
+                playTrailer(movie);
+            }
+        });
+
+        // Triple-clicking would otherwise highlight text around the poster.
+        poster.addEventListener("mousedown", e => { if (e.detail > 1) e.preventDefault(); });
+    }
+
+    async function playTrailer(movie) {
+
+        let dialog = document.getElementById("trailerDialog");
+        if (!dialog) {
+            dialog = document.createElement("dialog");
+            dialog.id = "trailerDialog";
+            dialog.className = "trailer-dialog";
+            dialog.innerHTML = `
+                <div class="trailer-head">
+                    <span class="trailer-label mono">Now showing</span>
+                    <span class="trailer-name" id="trailerName"></span>
+                    <button type="button" class="trailer-close" aria-label="Close trailer">×</button>
+                </div>
+                <div class="trailer-screen" id="trailerScreen"></div>`;
+            document.body.appendChild(dialog);
+
+            const close = () => dialog.close();
+            dialog.querySelector(".trailer-close").addEventListener("click", close);
+            dialog.addEventListener("click", e => { if (e.target === dialog) close(); });
+            // Stop the video when the dialog closes (Esc, ×, or clicking outside).
+            dialog.addEventListener("close", () => document.getElementById("trailerScreen").innerHTML = "");
         }
 
+        const screen = document.getElementById("trailerScreen");
+        document.getElementById("trailerName").textContent = movie.title;
+        screen.innerHTML = `<p class="trailer-message mono">Threading the projector…</p>`;
+        dialog.showModal();
+
+        try {
+            const res = await fetch(`/api/movies/${movie.id}/trailer`);
+            if (res.status === 404) {
+                screen.innerHTML = `<p class="trailer-message">No trailer for this one on TMDB. Sorry!</p>`;
+                return;
+            }
+            if (!res.ok) throw new Error(`status ${res.status}`);
+            const t = await res.json();
+            if (!/^[A-Za-z0-9_-]{6,20}$/.test(t.key)) throw new Error("odd video id");
+
+            document.getElementById("trailerName").textContent = t.name;
+            screen.innerHTML = `
+                <iframe src="https://www.youtube-nocookie.com/embed/${t.key}?autoplay=1&rel=0"
+                        title="${escapeHtml(t.name)}"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                        allowfullscreen></iframe>`;
+        } catch (error) {
+            console.error("Trailer failed:", error);
+            screen.innerHTML = `<p class="trailer-message">Couldn't load the trailer right now. Try again in a bit.</p>`;
+        }
+    }
+
+
+    /* ---------- MONTHLY PICK VOTE ---------- */
+
+    async function setupVoteButton(movie) {
+
+        const button = document.getElementById("voteButton");
+        const note = document.getElementById("voteNote");
+
+        function show(myVote) {
+            const mine = !!myVote && myVote.movieId === movie.id;
+            button.textContent = mine ? "✓ Your monthly pick" : "Vote for monthly pick";
+            button.classList.toggle("voted", mine);
+            button.disabled = mine;
+            note.innerHTML = myVote && !mine
+                ? `Your vote this month is on <b>${escapeHtml(myVote.title)}</b>. Voting here moves it.`
+                : "";
+        }
+
+        if (LOGGED_IN) {
+            try {
+                show((await (await fetch("/api/monthly-pick")).json()).myVote);
+            } catch (error) {
+                console.error("Could not load your vote:", error);
+            }
+        }
+
+        button.addEventListener("click", async () => {
+            if (!LOGGED_IN) {
+                window.location.href = "/login";
+                return;
+            }
+            button.disabled = true;
+            if (await voteForMonthlyPick(movie)) {
+                show({ movieId: movie.id, title: movie.title });
+            } else {
+                button.disabled = false;
+                note.textContent = "Couldn't save your vote. Try again?";
+            }
+        });
+    }
+
+
+    /* ---------- THE THREE PILES: REVIEWS + COMMENTS ---------- */
+
+    const PILE_PROMPTS = {
+        LIKED: "What did you love about it?",
+        MIXED: "What worked, and what didn't?",
+        DISLIKED: "What put you off?"
+    };
+
+    function pile(verdict, label, cssClass) {
+        return `
+            <div class="chat-room ${cssClass}-room" data-verdict="${verdict}">
+                <h3>
+                    <button type="button" class="pile-head js-open-composer" aria-controls="composer-${verdict}">
+                        <span>${label} <span class="room-count mono" id="count-${verdict}"></span></span>
+                        <span class="pile-plus" aria-hidden="true">+</span>
+                    </button>
+                </h3>
+
+                <form class="composer" id="composer-${verdict}" hidden>
+                    <label class="sr-only" for="text-${verdict}">Your thoughts (${label})</label>
+                    <textarea id="text-${verdict}" maxlength="1000" rows="3"
+                              placeholder="${PILE_PROMPTS[verdict]} No spoilers please."></textarea>
+                    <div class="composer-row">
+                        <span class="mono composer-count"><span>0</span>/1000</span>
+                        <button type="button" class="link-button js-cancel">Cancel</button>
+                        <button type="submit" class="button primary small">Post</button>
+                    </div>
+                    <p class="composer-error" hidden></p>
+                </form>
+
+                <div class="room-reviews" id="reviews-${verdict}"></div>
+            </div>`;
+    }
+
+    function setupPiles(movieId) {
+
+        document.querySelectorAll(".chat-room").forEach(room => {
+
+            const verdict = room.dataset.verdict;
+            const form = room.querySelector(".composer");
+            const text = form.querySelector("textarea");
+            const count = form.querySelector(".composer-count span");
+            const error = form.querySelector(".composer-error");
+            const post = form.querySelector("button[type=submit]");
+
+            function open() {
+                if (!LOGGED_IN) {
+                    window.location.href = "/login";
+                    return;
+                }
+                // Only one box open at a time.
+                document.querySelectorAll(".composer").forEach(f => { if (f !== form) f.hidden = true; });
+                form.hidden = false;
+                text.focus();
+            }
+
+            room.addEventListener("click", e => {
+                if (e.target.closest(".js-open-composer, .js-empty")) open();
+            });
+
+            form.querySelector(".js-cancel").addEventListener("click", () => {
+                form.hidden = true;
+                error.hidden = true;
+            });
+
+            text.addEventListener("input", () => count.textContent = text.value.length);
+
+            form.addEventListener("submit", async e => {
+                e.preventDefault();
+                if (!text.value.trim()) {
+                    error.textContent = "Write something first.";
+                    error.hidden = false;
+                    return;
+                }
+                post.disabled = true;
+                try {
+                    const res = await postForm(`/api/movies/${movieId}/comments`, { verdict, text: text.value });
+                    if (res.status === 401) {
+                        window.location.href = "/login";
+                        return;
+                    }
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Couldn't post that.");
+                    text.value = "";
+                    count.textContent = "0";
+                    form.hidden = true;
+                    error.hidden = true;
+                    await loadReviews(movieId);
+                } catch (err) {
+                    error.textContent = err.message;
+                    error.hidden = false;
+                } finally {
+                    post.disabled = false;
+                }
+            });
+        });
+
+        // Delete your own comment.
+        document.querySelector(".chat-room-row").addEventListener("click", async e => {
+            const btn = e.target.closest(".js-delete-comment");
+            if (!btn || !confirm("Delete this comment?")) return;
+            const res = await postForm(`/api/comments/${btn.dataset.id}/delete`, {});
+            if (res.ok) loadReviews(movieId);
+        });
+    }
+
+    async function loadReviews(id) {
 
         try {
 
-            const response =
-                await fetch(
-                    `/api/my-list/check?movieId=${movie.id}`
-                );
+            const response = await fetch(`/api/movies/${id}/reviews`);
+            const data = await response.json();
 
+            for (const [verdict, reviews] of Object.entries(data.sections)) {
 
-            const inList =
-                await response.json();
+                const box = document.getElementById(`reviews-${verdict}`);
+                const count = document.getElementById(`count-${verdict}`);
+                if (!box) continue;
 
+                count.textContent = reviews.length ? reviews.length : "";
 
-            if (inList) {
+                if (!reviews.length) {
+                    box.innerHTML = `
+                        <button type="button" class="room-empty js-empty">
+                            Nobody yet. ${LOGGED_IN ? "Be the first to say something." : "Log in and be the first."}
+                        </button>`;
+                    continue;
+                }
 
-                button.textContent =
-                    "✓ In My List";
-
-                button.classList.add(
-                    "in-list"
-                );
-
+                box.innerHTML = reviews.map(r => `
+                    <article class="room-review">
+                        <a class="rr-avatar" href="/u/${encodeURIComponent(r.username)}"
+                           style="--hue:${Number(r.hue) || 0}">${escapeHtml(r.initials)}</a>
+                        <div class="rr-body">
+                            <div class="rr-head">
+                                <a class="rr-name" href="/u/${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
+                                ${r.score ? `<span class="rr-score mono">${Number(r.score)}/10</span>` : ""}
+                                <span class="rr-meta">${r.type === "review" ? `${escapeHtml(r.status)} · ` : ""}${escapeHtml(r.ago)}</span>
+                                ${r.mine ? `<button type="button" class="rr-delete js-delete-comment" data-id="${Number(r.id)}">delete</button>` : ""}
+                            </div>
+                            ${r.review ? `<p class="rr-text">${escapeHtml(r.review)}</p>` : ""}
+                        </div>
+                    </article>
+                `).join("") + `
+                    <button type="button" class="room-add js-open-composer">+ Add your thoughts</button>`;
             }
 
         } catch (error) {
-
-            console.error(
-                "Could not check My List:",
-                error
-            );
-
+            console.error("Could not load reviews:", error);
         }
 
-
-        button.addEventListener(
-            "click",
-            async function() {
-
-                if (
-                    button.classList.contains(
-                        "in-list"
-                    )
-                ) {
-
-                    const response =
-                        await fetch(
-                            "/api/my-list/remove",
-                            {
-                                method: "POST",
-
-                                headers: {
-                                    "Content-Type":
-                                        "application/x-www-form-urlencoded"
-                                },
-
-                                body:
-                                    `movieId=${encodeURIComponent(movie.id)}`
-                            }
-                        );
+    }
 
 
-                    if (response.ok) {
+    /* ---------- ADD TO MY LIST DIALOG ---------- */
 
-                        button.textContent =
-                            "+ Add to My List";
+    const SCORE_WORDS = {
+        1: "Appalling", 2: "Horrible", 3: "Very bad", 4: "Bad", 5: "Average",
+        6: "Fine", 7: "Good", 8: "Very good", 9: "Great", 10: "Masterpiece"
+    };
 
-                        button.classList.remove(
-                            "in-list"
-                        );
+    let currentScore = 0;
+    let verdictTouched = false;
 
-                    }
+    function setScore(score) {
+        currentScore = score;
+        document.querySelectorAll("#scoreScale button").forEach(b =>
+            b.classList.toggle("on", Number(b.dataset.score) <= score && score > 0));
+        document.getElementById("scoreLabel").textContent =
+            score ? `${score} · ${SCORE_WORDS[score]}` : "Not rated";
 
-                    return;
+        // Suggest a section from the score until the user picks one themselves.
+        if (!verdictTouched && score) {
+            const v = score >= 8 ? "LIKED" : score >= 5 ? "MIXED" : "DISLIKED";
+            document.querySelector(`input[name=verdict][value=${v}]`).checked = true;
+        }
+    }
 
-                }
+    function updateReviewVisibility() {
+        const status = document.querySelector("input[name=status]:checked").value;
+        const planning = status === "PLAN_TO_WATCH";
+        document.getElementById("reviewPart").hidden = planning;
+        document.getElementById("planNote").hidden = !planning;
+    }
 
+    function markInList(button, inList) {
+        button.textContent = inList ? "✓ On your list · edit" : "+ Add to my list";
+        button.classList.toggle("in-list", inList);
+    }
 
-                const response =
-                    await fetch(
-                        "/api/my-list/add",
-                        {
-                            method: "POST",
+    async function setupMyListButton(movie) {
 
-                            headers: {
-                                "Content-Type":
-                                    "application/x-www-form-urlencoded"
-                            },
+        const button = document.getElementById("addListButton");
+        if (!button) return;
 
-                            body:
-                                `movieId=${encodeURIComponent(movie.id)}` +
-                                `&title=${encodeURIComponent(movie.title)}` +
-                                `&posterPath=${encodeURIComponent(movie.poster_path || "")}`
-                        }
-                    );
+        const dialog = document.getElementById("listDialog");
+        const form = document.getElementById("listForm");
+        const errorBox = document.getElementById("dialogError");
+        const reviewText = document.getElementById("reviewText");
+        const removeButton = document.getElementById("dialogRemove");
+        const saveButton = document.getElementById("dialogSave");
 
+        let entry = { inList: false };
 
-                const result =
-                    await response.text();
-
-
-                if (
-                    result === "added" ||
-                    result === "already"
-                ) {
-
-                    button.textContent =
-                        "✓ In My List";
-
-                    button.classList.add(
-                        "in-list"
-                    );
-
-                }
-
+        if (LOGGED_IN) {
+            try {
+                entry = await (await fetch(`/api/my-list/entry?movieId=${movie.id}`)).json();
+                markInList(button, entry.inList);
+            } catch (error) {
+                console.error("Could not check My List:", error);
             }
-        );
+        }
+
+        function openDialog() {
+
+            document.getElementById("dialogTitle").textContent = movie.title;
+            document.getElementById("dialogKicker").textContent = entry.inList ? "Edit your entry" : "Add to my list";
+            const poster = document.getElementById("dialogPoster");
+            poster.src = posterUrl(movie.poster_path, "w185") || "";
+            poster.hidden = !movie.poster_path;
+
+            document.querySelector(`input[name=status][value=${entry.status || "COMPLETED"}]`).checked = true;
+            document.querySelectorAll("input[name=verdict]").forEach(r => r.checked = r.value === entry.verdict);
+            verdictTouched = !!entry.verdict;
+            setScore(entry.score || 0);
+            reviewText.value = entry.review || "";
+            document.getElementById("reviewCount").textContent = reviewText.value.length;
+
+            removeButton.hidden = !entry.inList;
+            saveButton.textContent = entry.inList ? "Save changes" : "Add to my list";
+            errorBox.hidden = true;
+            updateReviewVisibility();
+
+            dialog.showModal();
+        }
+
+        button.addEventListener("click", () => {
+            if (!LOGGED_IN) {
+                window.location.href = "/login";
+                return;
+            }
+            openDialog();
+        });
+
+        document.querySelectorAll("#scoreScale button").forEach(b =>
+            b.addEventListener("click", () => {
+                const s = Number(b.dataset.score);
+                setScore(s === currentScore ? 0 : s);   // click again to clear
+            }));
+
+        document.querySelectorAll("input[name=verdict]").forEach(r =>
+            r.addEventListener("change", () => verdictTouched = true));
+
+        document.querySelectorAll("input[name=status]").forEach(r =>
+            r.addEventListener("change", updateReviewVisibility));
+
+        reviewText.addEventListener("input", () =>
+            document.getElementById("reviewCount").textContent = reviewText.value.length);
+
+        document.getElementById("dialogClose").addEventListener("click", () => dialog.close());
+        document.getElementById("dialogCancel").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+
+        removeButton.addEventListener("click", async () => {
+            const res = await postForm("/api/my-list/remove", { movieId: movie.id });
+            if (res.ok) {
+                entry = { inList: false };
+                markInList(button, false);
+                dialog.close();
+                loadReviews(movie.id);
+            }
+        });
+
+        form.addEventListener("submit", async event => {
+
+            event.preventDefault();
+
+            const status = document.querySelector("input[name=status]:checked").value;
+            const verdict = document.querySelector("input[name=verdict]:checked")?.value || "";
+            const planning = status === "PLAN_TO_WATCH";
+
+            if (!planning && !verdict && (currentScore || reviewText.value.trim())) {
+                errorBox.textContent = "Pick Liked it, Mixed or Didn't like it so we know where your review goes.";
+                errorBox.hidden = false;
+                return;
+            }
+
+            saveButton.disabled = true;
+
+            try {
+                const res = await postForm("/api/my-list/add", {
+                    movieId: movie.id,
+                    title: movie.title,
+                    posterPath: movie.poster_path || "",
+                    runtime: movie.runtime || "",
+                    genres: (movie.genres || []).map(g => g.name).join(", "),
+                    status,
+                    score: planning ? "" : currentScore,
+                    verdict: planning ? "" : verdict,
+                    review: planning ? "" : reviewText.value
+                });
+
+                const result = await res.text();
+
+                if (result !== "added" && result !== "updated") {
+                    throw new Error(result);
+                }
+
+                entry = {
+                    inList: true, status,
+                    score: planning ? null : currentScore || null,
+                    verdict: planning ? null : verdict || null,
+                    review: planning ? null : reviewText.value.trim() || null
+                };
+                markInList(button, true);
+                dialog.close();
+                loadReviews(movie.id);
+
+            } catch (error) {
+                console.error(error);
+                errorBox.textContent = "Couldn't save. Please try again.";
+                errorBox.hidden = false;
+            } finally {
+                saveButton.disabled = false;
+            }
+
+        });
 
     }
 

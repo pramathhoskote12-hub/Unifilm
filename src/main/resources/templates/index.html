@@ -1,190 +1,92 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>UniFilm</title>
-
-    <link rel="stylesheet"
-          href="/css/style.css">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniFilm · the film club's movie list</title>
+    <meta name="description" content="Search movies, keep a list, write reviews and vote for what the university film club screens next.">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-
-
 <body>
 
+<header th:replace="~{fragments/topbar :: topbar}"></header>
 
-<!-- TOP BAR -->
+<main class="page home" id="main">
 
-<header class="top-bar">
-
-    <a href="/"
-       class="logo">
-
-        UniFilm
-
-    </a>
-
-</header>
-
-
-
-<!-- MAIN CONTENT -->
-
-<main class="main-content">
-
-
-    <!-- SEARCH -->
-
-    <div class="search-container">
-
-        <div class="search-input-wrapper">
-
-            <input
-                    class="search-bar"
-                    id="searchBar"
-                    type="text"
-                    placeholder="Search for a movie or anime..."
-                    autocomplete="off"
-            >
-
-            <button
-                    class="clear-search"
-                    id="clearSearch"
-                    type="button">
-
-                ×
-
-            </button>
-
-        </div>
-
-
-        <div
-                id="searchResults"
-                class="search-results">
-
-        </div>
-
-    </div>
-
-
-
-    <!-- TOP 10 -->
-
-    <section class="section">
-
-        <h2 class="section-title">
-            Top 10 This Month
-        </h2>
-
-
-        <div class="moving-poster-container">
-
-            <div
-                    class="moving-poster"
-                    id="top10Poster">
-
-                Movie 1
-
-            </div>
-
-
-            <div
-                    class="poster-number"
-                    id="posterNumber">
-
-                1 / 10
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-
-    <section class="monthly-pick-section">
-
-        <h2>Monthly Pick</h2>
-
-        <p>
-            Vote for the movie you want the film club
-            to show at the university.
+    <!-- Intro + search -->
+    <section class="intro">
+        <p class="kicker">University film club</p>
+        <h1 class="intro-title">What are we<br>watching<span class="red">?</span></h1>
+        <p class="intro-text">
+            Look up any movie, keep track of what you've seen, and tell everyone
+            whether it was worth the ticket.
         </p>
 
-        <div class="podium">
-
-            <!-- 2nd Place -->
-
-            <div class="podium-movie second">
-
-                <div class="rank-badge silver">
-                    2
-                </div>
-
-                <div class="monthly-poster">
-                    Movie 2
-                </div>
-
-                <h3>Movie 2</h3>
-
+        <div class="search-container">
+            <div class="search-input-wrapper">
+                <label class="sr-only" for="searchBar">Search movies</label>
+                <input class="search-bar" id="searchBar" type="search"
+                       placeholder="Try &quot;Interstellar&quot; or &quot;Spirited Away&quot;"
+                       autocomplete="off" enterkeyhint="search">
+                <button class="clear-search" id="clearSearch" type="button" aria-label="Clear search">×</button>
             </div>
-
-
-            <!-- 1st Place -->
-
-            <div class="podium-movie first">
-
-                <div class="rank-badge gold">
-                    1
-                </div>
-
-                <div class="monthly-poster">
-                    Movie 1
-                </div>
-
-                <h3>Movie 1</h3>
-
-            </div>
-
-
-            <!-- 3rd Place -->
-
-            <div class="podium-movie third">
-
-                <div class="rank-badge bronze">
-                    3
-                </div>
-
-                <div class="monthly-poster">
-                    Movie 3
-                </div>
-
-                <h3>Movie 3</h3>
-
-            </div>
-
+            <div id="searchResults" class="search-results" aria-live="polite"></div>
         </div>
-
-        <button class="monthly-vote-btn">
-            Vote for Monthly Pick
-        </button>
-
+        <p class="browse-link">or <a href="/search">browse by genre, year and rating →</a></p>
     </section>
 
+
+    <!-- Trending film strip -->
+    <section class="strip-section" aria-labelledby="trendingTitle">
+        <div class="section-head">
+            <h2 class="section-title" id="trendingTitle">Trending this week</h2>
+            <span class="section-note">top 10 on TMDB, updated every half hour</span>
+        </div>
+
+        <div class="film-strip">
+            <ol class="strip-frames" id="trendingList">
+                <li class="strip-loading">Loading this week's list…</li>
+            </ol>
+        </div>
+    </section>
+
+
+    <!-- Monthly pick vote -->
+    <section class="pick" id="monthly-pick" aria-labelledby="pickTitle">
+
+        <div class="pick-stub">
+            <p class="stub-small">Admit one · film club</p>
+            <h2 class="pick-title" id="pickTitle">Monthly pick<br><span id="pickMonth">this month</span></h2>
+            <p class="pick-text">
+                Every member gets one vote. Whatever's on top when the month ends
+                is what we screen in the seminar hall.
+            </p>
+            <p class="pick-facts mono" id="pickFacts">&nbsp;</p>
+            <p class="pick-mine" id="pickMine"></p>
+        </div>
+
+        <div class="pick-board">
+            <ol class="podium" id="podium">
+                <li class="podium-empty">Counting votes…</li>
+            </ol>
+            <p class="pick-how">
+                To vote, open any movie and press <b>Vote for monthly pick</b>,
+                or use the <b>Vote</b> button under a trending poster.
+            </p>
+        </div>
+
+    </section>
 
 </main>
 
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 
-
-<script src="/js/app.js"></script>
+<script th:inline="javascript">
+    const LOGGED_IN = /*[[${currentUser != null}]]*/ false;
+</script>
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/app.js}"></script>
 
 </body>
-
 </html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+    <link rel="stylesheet" th:href="@{/css/social.css}">
+</head>
+
+<body>
+
+<header th:replace="~{fragments/topbar :: topbar}"></header>
+
+<main class="page profile social-page" id="main">
+
+    <div class="members-head">
+        <p class="kicker">Series, OVAs, specials · via MyAnimeList</p>
+        <h1>Anime</h1>
+        <p class="muted">Search MyAnimeList and add series to your list. Your friends see them on your profile, and they feed their "Picked by friends".</p>
+    </div>
+
+    <p class="notice" th:unless="${malReady}">
+        Anime search isn't switched on yet: this site needs a MyAnimeList client ID
+        (<span class="mono">mal.client-id</span> in secrets.properties, or the <span class="mono">MAL_CLIENT_ID</span> environment variable).
+    </p>
+
+    <form class="anime-search" id="animeSearch" role="search" autocomplete="off">
+        <label class="sr-only" for="animeQuery">Search anime</label>
+        <input id="animeQuery" type="search" minlength="3" maxlength="64"
+               placeholder="Search anime, e.g. Frieren, Cowboy Bebop…" th:disabled="${!malReady}">
+        <button type="submit" class="button primary" th:disabled="${!malReady}">Search</button>
+    </form>
+    <p class="anime-message muted" id="animeMessage" role="status"></p>
+    <div class="anime-results" id="animeResults"></div>
+
+
+    <!-- ===== MY ANIME LIST ===== -->
+    <section class="panel list-panel" id="myAnime" th:if="${currentUser != null}">
+        <div class="panel-head">
+            <h2 class="panel-title">My anime <span class="panel-hint" th:text="'· ' + ${myAnime.size()}">· 0</span></h2>
+            <a class="panel-hint" th:href="@{/u/{u}(u=${currentUser.username})} + '#anime'">as others see it →</a>
+        </div>
+        <p class="panel-empty" th:if="${myAnime.isEmpty()}">Nothing yet. Search above and press "Add".</p>
+
+        <table class="list-table" th:if="${!myAnime.isEmpty()}">
+            <thead>
+            <tr>
+                <th class="c-title">Title</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th><span class="sr-only">Favourite</span>♥</th>
+                <th><span class="sr-only">Remove</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${myAnime}" th:attr="data-mal=${a.malId}">
+                <td class="c-title">
+                    <a class="row-movie" th:href="${a.malUrl}" target="_blank" rel="noopener">
+                        <span class="row-thumb">
+                            <img th:if="${a.imageUrl}" th:src="${a.imageUrl}" th:alt="${a.title}" loading="lazy">
+                        </span>
+                        <span>
+                            <span class="row-title" th:text="${a.title}">Title</span>
+                            <span class="row-genres" th:text="${a.englishTitle != null ? a.englishTitle + ' · ' : ''} + ${a.metaLine}">TV · 24 eps</span>
+                        </span>
+                    </a>
+                </td>
+                <td>
+                    <select class="row-select js-anime-status" aria-label="Status">
+                        <option th:each="opt : ${statuses}" th:value="${opt.name()}"
+                                th:text="${opt.label}" th:selected="${opt == a.status}">Status</option>
+                    </select>
+                </td>
+                <td>
+                    <select class="row-select js-anime-score" aria-label="Score">
+                        <option value="0" th:selected="${a.score == null}">–</option>
+                        <option th:each="n : ${#numbers.sequence(10, 1)}" th:value="${n}"
+                                th:text="${n}" th:selected="${a.score == n}">10</option>
+                    </select>
+                </td>
+                <td>
+                    <button type="button" class="fav-toggle js-anime-fav" th:classappend="${a.favorite} ? 'on'"
+                            th:attr="aria-pressed=${a.favorite}" title="Favourite" aria-label="Favourite">♥</button>
+                </td>
+                <td>
+                    <button type="button" class="link-button js-anime-remove">Remove</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <p class="panel-empty" th:if="${currentUser == null}"><a href="/login">Log in</a> to keep an anime list.</p>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script th:inline="javascript">
+    const LOGGED_IN = /*[[${currentUser != null}]]*/ false;
+</script>
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/anime.js}"></script>
+
+</body>
+</html>

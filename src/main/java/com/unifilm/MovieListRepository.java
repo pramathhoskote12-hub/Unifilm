@@ -14,4 +14,6 @@ public interface MovieListRepository extends JpaRepository<MovieList, Long> {
 
     List<MovieList> findByUserId(Long userId);
 
+    List<MovieList> findByMovieId(Long movieId);
+
 }

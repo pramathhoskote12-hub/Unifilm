@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Shared footer. Used with:
+     <footer th:replace="~{fragments/footer :: footer}"></footer> -->
+
+<footer class="site-footer" th:fragment="footer">
+    <div class="footer-inner">
+        <p class="footer-logo">UniFilm</p>
+        <p>
+            A student project for the university film club.
+            Built with Spring Boot, Thymeleaf and PostgreSQL.
+        </p>
+        <p class="footer-small">
+            Movie data and posters come from
+            <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>.
+            This product uses the TMDB API but is not endorsed or certified by TMDB.
+        </p>
+    </div>
+</footer>
+
+</body>
+</html>

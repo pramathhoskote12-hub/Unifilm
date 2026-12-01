@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friends · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+    <link rel="stylesheet" th:href="@{/css/social.css}">
+</head>
+
+<body>
+
+<header th:replace="~{fragments/topbar :: topbar}"></header>
+
+<main class="page profile social-page" id="main">
+
+    <div class="members-head">
+        <p class="kicker">Your people</p>
+        <h1>Friends</h1>
+        <p class="muted">Add friends to see what they rate highly. The more your scores agree, the more their picks count.</p>
+    </div>
+
+    <form class="add-friend" id="addFriendForm" autocomplete="off">
+        <label for="friendName">Add a friend by username</label>
+        <div class="add-friend-row">
+            <input id="friendName" name="username" type="text" maxlength="40" placeholder="username" required>
+            <button type="submit" class="button primary">Send request</button>
+        </div>
+        <p class="muted small">Or find people on the <a href="/members">Members</a> page and press "Add friend" on their profile.</p>
+        <p class="add-friend-note" id="addFriendNote" role="status"></p>
+    </form>
+
+
+    <!-- ===== REQUESTS ===== -->
+    <section class="panel" th:if="${!incoming.isEmpty()}">
+        <h2 class="panel-title">Wants to be your friend <span class="panel-hint" th:text="'· ' + ${incoming.size()}">· 1</span></h2>
+        <ul class="people-list">
+            <li th:each="u : ${incoming}" th:style="'--hue:' + ${u.avatarHue}">
+                <a class="person" th:href="@{/u/{n}(n=${u.username})}">
+                    <span class="person-avatar" th:text="${u.initials}">AB</span>
+                    <span class="person-name" th:text="${u.username}">name</span>
+                </a>
+                <span class="person-actions">
+                    <button type="button" class="button primary" data-friend-action="accept" th:attr="data-username=${u.username}">Accept</button>
+                    <button type="button" class="link-button" data-friend-action="decline" th:attr="data-username=${u.username}">Decline</button>
+                </span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="panel" th:if="${!outgoing.isEmpty()}">
+        <h2 class="panel-title">Waiting on them</h2>
+        <ul class="people-list">
+            <li th:each="u : ${outgoing}" th:style="'--hue:' + ${u.avatarHue}">
+                <a class="person" th:href="@{/u/{n}(n=${u.username})}">
+                    <span class="person-avatar" th:text="${u.initials}">AB</span>
+                    <span class="person-name" th:text="${u.username}">name</span>
+                </a>
+                <span class="person-actions">
+                    <span class="muted small">Request sent</span>
+                    <button type="button" class="link-button" data-friend-action="cancel" th:attr="data-username=${u.username}">Cancel</button>
+                </span>
+            </li>
+        </ul>
+    </section>
+
+
+    <!-- ===== PICKS ===== -->
+    <section class="panel picks-panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Movies your friends vouch for</h2>
+            <span class="panel-hint">not on your list yet</span>
+        </div>
+        <p class="panel-empty" th:if="${friendMatches.isEmpty()}">Add a friend and their favourites will show up here.</p>
+        <p class="panel-empty" th:if="${!friendMatches.isEmpty() and moviePicks.isEmpty()}">Nothing new yet. Once your friends score some movies you haven't listed, they'll appear here.</p>
+        <div class="fp-grid" th:if="${!moviePicks.isEmpty()}">
+            <a class="fp-card" th:each="p : ${moviePicks}" th:href="${p.link}">
+                <span class="fp-poster">
+                    <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.title}" loading="lazy">
+                    <span class="fav-fallback" th:unless="${p.imageUrl}" th:text="${p.title}">Title</span>
+                </span>
+                <span class="fp-title" th:text="${p.title}">Title</span>
+                <span class="fp-meta" th:if="${p.meta}" th:text="${p.meta}">Drama</span>
+                <span class="fp-why" th:text="${p.why}">alice 9/10</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="panel picks-panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Anime your friends vouch for</h2>
+            <a class="panel-hint" href="/anime">search anime →</a>
+        </div>
+        <p class="panel-empty" th:if="${animePicks.isEmpty()}">No anime picks yet. They come from your friends' anime lists.</p>
+        <div class="fp-grid" th:if="${!animePicks.isEmpty()}">
+            <a class="fp-card" th:each="p : ${animePicks}" th:href="${p.link}" target="_blank" rel="noopener">
+                <span class="fp-poster">
+                    <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.title}" loading="lazy">
+                    <span class="fav-fallback" th:unless="${p.imageUrl}" th:text="${p.title}">Title</span>
+                </span>
+                <span class="fp-title" th:text="${p.title}">Title</span>
+                <span class="fp-meta" th:if="${p.meta}" th:text="${p.meta}">TV · 24 eps</span>
+                <span class="fp-why" th:text="${p.why}">alice 9/10</span>
+            </a>
+        </div>
+    </section>
+
+
+    <!-- ===== FRIENDS ===== -->
+    <section class="panel">
+        <h2 class="panel-title">Your friends <span class="panel-hint" th:text="'· ' + ${friendMatches.size()}">· 0</span></h2>
+        <p class="panel-empty" th:if="${friendMatches.isEmpty()}">No friends yet.</p>
+        <ul class="people-list" th:if="${!friendMatches.isEmpty()}">
+            <li th:each="m : ${friendMatches}" th:style="'--hue:' + ${m.friend.avatarHue}">
+                <a class="person" th:href="@{/u/{n}(n=${m.friend.username})}">
+                    <span class="person-avatar" th:text="${m.friend.initials}">AB</span>
+                    <span>
+                        <span class="person-name" th:text="${m.friend.username}">name</span>
+                        <span class="person-sub" th:text="${m.entries} + ' on their lists'">12 on their lists</span>
+                    </span>
+                </a>
+                <span class="taste" th:title="${m.shared == 0} ? 'You have not scored any of the same titles yet' : 'Based on ' + ${m.shared} + ' titles you both scored'">
+                    <span class="taste-track"><span class="taste-fill" th:style="'width:' + ${m.percent} + '%'"></span></span>
+                    <span class="mono"><b th:text="${m.percent} + '%'">50%</b> taste match</span>
+                </span>
+                <span class="person-actions">
+                    <button type="button" class="link-button" data-friend-action="remove" th:attr="data-username=${m.friend.username}">Unfriend</button>
+                </span>
+            </li>
+        </ul>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/friends.js}"></script>
+
+</body>
+</html>

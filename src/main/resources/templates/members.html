@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Members · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+</head>
+
+<body>
+
+<header th:replace="~{fragments/topbar :: topbar}"></header>
+
+<main class="page profile members-page" id="main">
+
+    <div class="members-head">
+        <p class="kicker">Who's in the club</p>
+        <h1>Members</h1>
+        <p class="muted"><span th:text="${members.size()}">0</span> people so far. Whoever was around most recently is at the top.</p>
+    </div>
+
+    <div class="member-grid">
+        <a class="member-card" th:each="m : ${members}"
+           th:href="@{/u/{u}(u=${m.user.username})}"
+           th:style="'--hue:' + ${m.user.avatarHue}">
+            <span class="member-avatar" th:text="${m.user.initials}">AB</span>
+            <span class="member-name" th:text="${m.user.username}">name</span>
+            <span class="member-bio" th:text="${m.user.bio != null} ? ${m.user.bio} : ' '">bio</span>
+            <span class="member-stats">
+                <span><b th:text="${m.entries}">0</b> entries</span>
+                <span><b th:text="${m.completed}">0</b> completed</span>
+                <span>avg <b th:text="${m.meanScore}">0</b></span>
+            </span>
+            <span class="member-online" th:text="'seen ' + ${m.lastOnline}">seen today</span>
+        </a>
+    </div>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign up · UniFilm</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<link rel="stylesheet" th:href="@{/css/nav.css}">
+<header class="top-bar">
+    <a href="/" class="logo" aria-label="UniFilm home">Uni<span>Film</span></a>
+</header>
+
+<main class="auth-page" id="main">
+
+    <form class="auth-card" action="/signup" method="post" novalidate>
+
+        <p class="kicker">New member</p>
+        <h1 class="auth-title">Join the club</h1>
+        <p class="auth-subtitle">Keep a list, write reviews and get a vote on what we screen each month.</p>
+
+        <div class="auth-error" th:if="${error}" th:text="${error}">Error</div>
+
+        <label class="auth-label" for="username">Username</label>
+        <input class="auth-input" id="username" name="username" type="text"
+               autocomplete="username" required minlength="3" maxlength="20"
+               th:value="${username}">
+
+        <label class="auth-label" for="email">Email</label>
+        <input class="auth-input" id="email" name="email" type="email"
+               autocomplete="email" required th:value="${email}">
+
+        <label class="auth-label" for="password">Password</label>
+        <input class="auth-input" id="password" name="password" type="password"
+               autocomplete="new-password" required minlength="8">
+        <span class="auth-hint">8 characters or more.</span>
+
+        <label class="auth-label" for="confirmPassword">Confirm password</label>
+        <input class="auth-input" id="confirmPassword" name="confirmPassword" type="password"
+               autocomplete="new-password" required minlength="8">
+
+        <button class="auth-submit" type="submit">Create my account</button>
+
+        <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
+
+    </form>
+
+</main>
+
+</body>
+</html>
