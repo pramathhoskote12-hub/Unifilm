@@ -24,6 +24,7 @@ class UnifilmApplicationTests {
 
     @Test
     void pagesRender() throws Exception {
+        mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ok"));
         for (String page : new String[]{"/", "/login", "/signup", "/members", "/search?query=x", "/search?genre=53", "/movie/27205"}) {
             mvc.perform(get(page)).andExpect(status().isOk());
         }

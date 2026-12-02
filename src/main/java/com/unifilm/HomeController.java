@@ -36,6 +36,12 @@ public class HomeController {
         return "index";
     }
 
+    @GetMapping("/health")
+    @ResponseBody
+    public java.util.Map<String, String> health() {
+        return java.util.Map.of("status", "ok");
+    }
+
     @GetMapping("/api/movies/search")
     @ResponseBody
     public String searchMovies(

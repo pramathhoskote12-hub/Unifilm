@@ -1,0 +1,22 @@
+# Render Blueprint specification: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: unifilm
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: unifilm-db
+          property: connectionString
+      - key: TMDB_TOKEN
+        sync: false
+
+databases:
+  - name: unifilm-db
+    plan: free
+    databaseName: unifilm
+    user: unifilm

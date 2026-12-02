@@ -11,6 +11,6 @@ RUN ./mvnw -q package -DskipTests
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/target/unifilm-*.jar app.jar
-# Settings come from environment variables: PORT, DB_URL, DB_USERNAME, DB_PASSWORD, TMDB_TOKEN.
+# Settings come from environment variables: PORT, DATABASE_URL (or DB_URL/DB_USERNAME/DB_PASSWORD), TMDB_TOKEN, MAL_CLIENT_ID.
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "app.jar"]
