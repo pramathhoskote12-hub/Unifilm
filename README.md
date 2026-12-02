@@ -79,14 +79,27 @@ Everything can be set with environment variables (they win over `secrets.propert
 
 ## Deploying
 
-The repo includes a `Dockerfile`, so any host that builds Docker images works
-(Render, Railway, Fly.io, a VPS…). The general steps:
+### Render (recommended — one-click Blueprint)
 
-1. Create a PostgreSQL database on the host (or use a free one from Neon/Supabase).
-2. Create a web service from this repo using the Dockerfile.
-3. Set the environment variables above. `DB_URL` must be in JDBC form, e.g.
-   `jdbc:postgresql://<host>:5432/<database>?sslmode=require`.
-4. Deploy. The app reads `PORT` from the host automatically.
+The repo includes a [`render.yaml`](render.yaml) Blueprint and `Dockerfile`:
+
+1. Push your repo to GitHub.
+2. In the [Render Dashboard](https://dashboard.render.com/), choose **New + > Blueprint** and select this repository.
+3. When prompted, paste your `TMDB_TOKEN` (TMDB API Read Access Token).
+4. Click **Deploy Blueprint**. Render creates a PostgreSQL database (`unifilm-db`) and the `unifilm` Docker web service, wires `DATABASE_URL` automatically (the app converts `postgres://` / `postgresql://` URLs to JDBC on startup), and checks `/health`.
+5. *(Optional)* To enable anime search on `/anime`, add `MAL_CLIENT_ID` under **Environment** on the `unifilm` service.
+
+> Note: On Render's free tier, the web service sleeps after 15 minutes of inactivity (first request wakes it up in ~30–60 s) and free PostgreSQL databases expire after 30 days unless upgraded.
+
+### Other Docker hosts & Docker Compose
+
+Any host that builds `Dockerfile` works (Railway, Fly.io, a VPS…). You can pass either `DATABASE_URL` (standard `postgres://` or `postgresql://` URI) or `DB_URL` + `DB_USERNAME` + `DB_PASSWORD`.
+
+To run the full app + PostgreSQL locally or on a VPS with Docker Compose:
+
+```bash
+TMDB_TOKEN=yourtoken docker compose up --build
+```
 
 To try the Docker image locally:
 
